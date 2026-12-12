@@ -1,6 +1,6 @@
 
 import { db, doc, getDoc, updateDoc, increment } from './fir
-// firebase.js - FARMCHAIN V2 CLEAN + PUB BOSS - CORRIGÉ BOSS
+// firebase.js - FARMCHAIN V2  + PUB BOSS - CORRIGÉ BOSS
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, addDoc, getDocs, query, orderBy, onSnapshot, doc, setDoc, getDoc, updateDoc, deleteDoc, serverTimestamp, where, limit, increment, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
