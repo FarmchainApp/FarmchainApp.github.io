@@ -10,8 +10,8 @@ body{font-family:'Segoe UI',Arial;background:var(--gris);margin:0;padding-bottom
 .header{background:var(--vert);color:white;padding:15px;text-align:center;position:relative}
 .avatar{width:100px;height:100px;border-radius:50%;background:#ddd;margin:15px auto;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:40px;color:var(--vert);border:3px solid white;cursor:pointer}
 .card{background:white;padding:15px;margin:10px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.05)}
-.btn-deco{background:var(--rouge);color:white;padding:12px;border:none;border-radius:8px;width:100%;font-weight:bold}
-.btn-blanc{background:white;border:1px solid #ddd;padding:12px;border-radius:8px;width:100%;font-weight:bold;margin-top:8px}
+.btn-deco{background:var(--rouge);color:white;padding:12px;border:none;border-radius:8px;width:100%;font-weight:bold;cursor:pointer}
+.btn-blanc{background:white;border:1px solid #ddd;padding:12px;border-radius:8px;width:100%;font-weight:bold;margin-top:8px;cursor:pointer}
 .titre-section{font-weight:bold;font-size:16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
 .info-item{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #eee}
 .annonce-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid #eee;gap:10px}
@@ -32,119 +32,177 @@ body{font-family:'Segoe UI',Arial;background:var(--gris);margin:0;padding-bottom
 </style>
 </head>
 <body>
-
 <div class="header">
-  <div style="position:absolute;top:15px;left:15px;font-size:20px;cursor:pointer" onclick="partagerProfil()">📤</div>
-  <div class="avatar" id="avatar">👤</div>
-  <h2 id="nomUser">Chargement Boss...</h2>
-  <p id="emailUser" style="margin:0;font-size:13px;opacity:0.8">...</p>
+<div style="position:absolute;top:15px;left:15px;font-size:20px;cursor:pointer" onclick="partagerProfil()">📤</div>
+<div class="avatar" id="avatar">👤</div>
+<h2 id="nomUser">Chargement Boss...</h2>
+<p id="emailUser" style="margin:0;font-size:13px;opacity:0.8">...</p>
 </div>
-
 <div class="stats"><div class="stat"><b id="nbProduits">0</b><span>Produits</span></div><div class="stat"><b id="nbVues">0</b><span>Vues</span></div><div class="stat"><b id="nbNote">5.0⭐</b><span>Note</span></div><div class="stat"><b id="nbLives">0</b><span>Lives</span></div></div>
-
 <div class="card">
-  <div class="titre-section">🌍 Choisir Langue</div>
-  <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px">
-    <button onclick="changerLangue('fr')" id="btn-fr" style="padding:12px 5px;border-radius:10px;border:2px solid #2E7D32;background:#E8F5E9;font-weight:bold;cursor:pointer">🇫🇷<br>FR</button>
-    <button onclick="changerLangue('en')" id="btn-en" style="padding:12px 5px;border-radius:10px;border:2px solid #ddd;background:white;font-weight:bold;cursor:pointer">🇺🇸<br>EN</button>
-    <button onclick="changerLangue('es')" id="btn-es" style="padding:12px 5px;border-radius:10px;border:2px solid #ddd;background:white;font-weight:bold;cursor:pointer">🇪🇸<br>ES</button>
-    <button onclick="changerLangue('pt')" id="btn-pt" style="padding:12px 5px;border-radius:10px;border:2px solid #ddd;background:white;font-weight:bold;cursor:pointer">🇧🇷<br>PT</button>
-  </div>
-  <div id="langActive" style="margin-top:10px;font-size:12px;color:#666;text-align:center">Langue actuelle: FR</div>
+<div class="titre-section">🌍 Choisir Langue</div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px">
+<button onclick="changerLangue('fr')" id="btn-fr" style="padding:12px 5px;border-radius:10px;border:2px solid #2E7D32;background:#E8F5E9;font-weight:bold;cursor:pointer">🇫🇷<br>FR</button>
+<button onclick="changerLangue('en')" id="btn-en" style="padding:12px 5px;border-radius:10px;border:2px solid #ddd;background:white;font-weight:bold;cursor:pointer">🇺🇸<br>EN</button>
+<button onclick="changerLangue('es')" id="btn-es" style="padding:12px 5px;border-radius:10px;border:2px solid #ddd;background:white;font-weight:bold;cursor:pointer">🇪🇸<br>ES</button>
+<button onclick="changerLangue('pt')" id="btn-pt" style="padding:12px 5px;border-radius:10px;border:2px solid #ddd;background:white;font-weight:bold;cursor:pointer">🇧🇷<br>PT</button>
 </div>
-
+<div id="langActive" style="margin-top:10px;font-size:12px;color:#666;text-align:center">Langue actuelle: FR</div>
+</div>
 <div class="card"><div class="titre-section">👤 Mes Informations</div>
-  <div class="info-item"><span>Email: <b id="emailInfo"></b></span></div>
-  <div class="info-item"><span>UID: <b id="uidInfo" style="font-size:10px"></b></span></div>
-  <div class="info-item"><span>Statut: <b>✅ Vérifié</b></span></div>
+<div class="info-item"><span>Email: <b id="emailInfo"></b></span></div>
+<div class="info-item"><span>UID: <b id="uidInfo" style="font-size:10px"></b></span></div>
+<div class="info-item"><span>Statut: <b>✅ Vérifié</b></span></div>
 </div>
-
 <div class="card"><div class="titre-section"><span>📦 Mes Annonces</span><a href="vendre.html" style="color:var(--vert);font-size:12px;text-decoration:none">+ Ajouter</a></div><div id="mesAnnonces">Chargement Boss... ⏳</div></div>
-
 <div class="card">
-  <button class="btn-blanc" onclick="partagerProfil()">📤 Partager mon profil</button>
-  <button class="btn-deco" onclick="seDeconnecter()">🚪 Se déconnecter</button>
+<button class="btn-blanc" onclick="partagerProfil()">📤 Partager mon profil</button>
+<button class="btn-deco" onclick="seDeconnecter()">🚪 Se déconnecter</button>
+<button class="btn-blanc" onclick="allerLogin()">🔑 Aller à Connexion</button>
 </div>
-
 <div class="bottom-nav">
-  <a href="index.html" class="nav-item"><span>🏠</span><span>Accueil</span></a>
-  <a href="communautes.html" class="nav-item"><span>👥</span><span>Communautés</span></a>
-  <a href="live.html" class="nav-item nav-live"><span style="color:#FF0000;font-weight:800">🔴</span><span style="color:#FF0000;font-weight:800">Live</span></a>
-  <a href="deposer.html" class="nav-item"><span>➕</span><span>Vendre</span></a>
-  <a href="profil.html" class="nav-item active"><span>👤</span><span>Profil</span></a>
+<a href="index.html" class="nav-item"><span>🏠</span><span>Accueil</span></a>
+<a href="communautes.html" class="nav-item"><span>👥</span><span>Communautés</span></a>
+<a href="live.html" class="nav-item nav-live"><span style="color:#FF0000;font-weight:800">🔴</span><span style="color:#FF0000;font-weight:800">Live</span></a>
+<a href="deposer.html" class="nav-item"><span>➕</span><span>Vendre</span></a>
+<a href="profil.html" class="nav-item active"><span>👤</span><span>Profil</span></a>
 </div>
-
 <div class="modal" id="modalModifier"><div class="modal-content"><h3>Modifier annonce Boss</h3><input type="text" id="modProduit"><input type="number" id="modPrix"><input type="text" id="modQuantite"><button onclick="sauvegarderModif()" style="width:100%;background:var(--vert);color:white;border:none;padding:12px;border-radius:8px">Enregistrer Boss</button><button onclick="fermerModal()" style="width:100%;background:#ddd;border:none;padding:12px;border-radius:8px;margin-top:10px">Annuler</button></div></div>
 
+<!-- ✅ SCRIPT NORMAL BOSS - BOUTONS QUI MARCHENT TOUJOURS BOSS -->
 <script>
+var currentUserGlobal = null;
+var mesProduitsGlobal = [];
+var annonceEnCoursGlobal = null;
 function changerLangue(lang){
   localStorage.setItem('lang', lang);
-  document.querySelectorAll('[id^="btn-"]').forEach(b=>{b.style.border='2px solid #ddd'; b.style.background='white'});
-  let active = document.getElementById('btn-'+lang);
+  document.querySelectorAll('[id^="btn-"]').forEach(function(b){ b.style.border='2px solid #ddd'; b.style.background='white'; });
+  var active = document.getElementById('btn-'+lang);
   if(active){ active.style.border='2px solid #2E7D32'; active.style.background='#E8F5E9'; }
   document.getElementById('langActive').innerText = '✅ Langue: ' + lang.toUpperCase() + ' - Recharge...';
-  setTimeout(()=>{ location.reload(); }, 400);
+  setTimeout(function(){ location.reload(); }, 400);
 }
-document.addEventListener('DOMContentLoaded', ()=>{
-  let lang = localStorage.getItem('lang') || 'fr';
-  let btn = document.getElementById('btn-'+lang);
-  if(btn){ btn.style.border='2px solid #2E7D32'; btn.style.background='#E8F5E9'; }
-  let map = {fr:'🇫🇷 Français', en:'🇺🇸 English', es:'🇪🇸 Español', pt:'🇧🇷 Português'};
-  document.getElementById('langActive').innerText = 'Langue actuelle: ' + (map[lang]||lang);
-});
-</script>
-
-<script type="module">
-import { auth, db, collection, query, where, onSnapshot, doc, deleteDoc, updateDoc, onAuthStateChanged, signOut } from './firebase.js';
-
-let currentUser = null;
-let mesProduits = [];
-let annonceEnCours = null;
-
+function allerLogin(){ window.location.href = "login.html"; }
+function fermerModal(){ document.getElementById('modalModifier').style.display='none'; }
+function ouvrirModif(idDoc){
+  var a = mesProduitsGlobal.find(function(x){ return x.idDoc===idDoc; });
+  if(!a){ alert("Annonce introuvable Boss"); return; }
+  annonceEnCoursGlobal = idDoc;
+  document.getElementById('modProduit').value = a.produit || a.nom || '';
+  document.getElementById('modPrix').value = a.prix || 0;
+  document.getElementById('modQuantite').value = a.quantite || '';
+  document.getElementById('modalModifier').style.display='flex';
+}
+function partagerProfil(){
+  var texte = "🌾 Profil FARMCHAIN 🌾\n\n👤 " + (currentUserGlobal ? (currentUserGlobal.email||'') : '') + "\n📦 " + mesProduitsGlobal.length + " produits\n\nFARMCHAIN - Marché Agricole";
+  window.open("https://wa.me/?text=" + encodeURIComponent(texte), '_blank');
+}
+function seDeconnecter(){
+  if(confirm("Se déconnecter Boss?")){
+    localStorage.removeItem('utilisateurConnecte');
+    localStorage.removeItem('adminiAuth');
+    if(window.__firebaseSignOut){ window.__firebaseSignOut(); }
+    setTimeout(function(){ window.location.href="login.html"; }, 300);
+  }
+}
+function sauvegarderModif(){
+  if(window.__firebaseSave){ window.__firebaseSave(); return; }
+  alert("Firebase pas encore prêt Boss, réessaie dans 2 sec Boss");
+}
+function supprimer(idDoc){
+  if(!confirm("Supprimer cette annonce Boss?")) return;
+  if(window.__firebaseDelete){ window.__firebaseDelete(idDoc); return; }
+  var annonces = JSON.parse(localStorage.getItem('farmchain_annonces') || '[]');
+  annonces = annonces.filter(function(a){ return a.idDoc!==idDoc && a.id!==idDoc; });
+  localStorage.setItem('farmchain_annonces', JSON.stringify(annonces));
+  location.reload();
+}
 function afficherProfil(u){
-  currentUser = u;
-  let nom = u.nom || u.name || (u.email ? u.email.split('@')[0] : 'Boss');
+  currentUserGlobal = u;
+  var nom = u.nom || u.name || (u.email ? u.email.split('@')[0] : 'Boss');
   document.getElementById('nomUser').innerText = nom;
   document.getElementById('emailUser').innerText = u.email || '';
   document.getElementById('emailInfo').innerText = u.email || '';
   document.getElementById('uidInfo').innerText = (u.id || u.uid || '').toString();
-  if(u.photo) document.getElementById('avatar').style.backgroundImage = `url('${u.photo}')`;
+  if(u.photo) document.getElementById('avatar').style.backgroundImage = "url('"+u.photo+"')";
   else document.getElementById('avatar').innerText = nom.charAt(0).toUpperCase();
 }
-
 function afficherAnnoncesLocales(u){
-  let annonces = JSON.parse(localStorage.getItem('farmchain_annonces') || '[]');
-  let miennes = annonces.filter(a => a.email === u.email || a.uid === u.id || a.uid === u.uid || !a.email);
+  var annonces = JSON.parse(localStorage.getItem('farmchain_annonces') || '[]');
+  var miennes = annonces.filter(function(a){ return a.email === u.email || a.uid === u.id || a.uid === u.uid; });
   if(miennes.length > 0){
     document.getElementById('nbProduits').innerText = miennes.length;
-    let div = document.getElementById('mesAnnonces');
-    div.innerHTML = miennes.map((a,i)=>`
-      <div class="annonce-item">
-        <div style="width:50px;height:50px;background:url('${a.photo||a.image||''}') center/cover;border-radius:8px;background-color:#eee"></div>
-        <div style="flex:1"><b>${a.produit || a.nom}</b> - ${parseInt(a.prix||0).toLocaleString()} FCFA<br><span style="font-size:12px;color:#65676B">${a.quantite||''} | Local Boss</span></div>
-      </div>`).join('');
+    var div = document.getElementById('mesAnnonces');
+    div.innerHTML = miennes.map(function(a){
+      return '<div class="annonce-item"><div style="width:50px;height:50px;background:url(\''+(a.photo||a.image||'')+'\') center/cover;border-radius:8px;background-color:#eee"></div><div style="flex:1"><b>'+(a.produit||a.nom)+'</b> - '+parseInt(a.prix||0).toLocaleString()+' FCFA<br><span style="font-size:12px;color:#65676B">'+(a.quantite||'')+' | Local Boss</span></div></div>';
+    }).join('');
+  } else {
+    document.getElementById('mesAnnonces').innerHTML = 'Aucune annonce locale Boss. On cherche dans Firestore Boss...';
   }
 }
+document.addEventListener('DOMContentLoaded', function(){
+  var lang = localStorage.getItem('lang') || 'fr';
+  var btn = document.getElementById('btn-'+lang);
+  if(btn){ btn.style.border='2px solid #2E7D32'; btn.style.background='#E8F5E9'; }
+  var map = {fr:'🇫🇷 Français', en:'🇺🇸 English', es:'🇪🇸 Español', pt:'🇧🇷 Português'};
+  document.getElementById('langActive').innerText = 'Langue actuelle: ' + (map[lang]||lang);
+  var localUser = JSON.parse(localStorage.getItem('utilisateurConnecte') || 'null');
+  if(localUser){
+    afficherProfil(localUser);
+    afficherAnnoncesLocales(localUser);
+  } else {
+    document.getElementById('nomUser').innerText = 'Pas connecté Boss';
+    document.getElementById('emailUser').innerText = 'Clique sur Connexion Boss 👇';
+    document.getElementById('mesAnnonces').innerHTML = 'Pas connecté Boss. <a href="login.html">Se connecter Boss</a>';
+  }
+});
+</script>
 
-// ✅ 1. LOCAL D'ABORD BOSS
-let localUser = JSON.parse(localStorage.getItem('utilisateurConnecte') || 'null');
-if(localUser){
-  afficherProfil(localUser);
-  afficherAnnoncesLocales(localUser);
-  // On essaie aussi Firebase avec son uid Boss
-  if(localUser.id || localUser.uid) chargerMesAnnoncesFirebase(localUser.id || localUser.uid);
-  if(localUser.email) chargerMesAnnoncesParEmail(localUser.email);
-} else {
-  // Pas de local Boss, on attend Firebase 1.5 sec Boss, sinon login
-  setTimeout(()=>{
-    let encore = JSON.parse(localStorage.getItem('utilisateurConnecte') || 'null');
-    if(!encore && !auth.currentUser){
-      window.location.href = "login.html";
-    }
-  }, 1500);
+<!-- ✅ FIREBASE BOSS - SEULEMENT POUR LES DONNÉES, AVEC produits BOSS -->
+<script type="module">
+import { auth, db, collection, query, where, onSnapshot, doc, deleteDoc, updateDoc, onAuthStateChanged, signOut } from './firebase.js';
+window.__firebaseSignOut = async function(){ try{ await signOut(auth); }catch(e){} };
+window.__firebaseDelete = async function(idDoc){
+  try{ await deleteDoc(doc(db,"produits",idDoc)); alert("Supprimé Boss!"); location.reload(); }catch(e){ alert(e.message); }
+};
+window.__firebaseSave = async function(){
+  try{
+    await updateDoc(doc(db,"produits",annonceEnCoursGlobal), { produit: document.getElementById('modProduit').value, nom: document.getElementById('modProduit').value, prix: parseInt(document.getElementById('modPrix').value), quantite: document.getElementById('modQuantite').value });
+    alert("✅ Modifié Boss!"); fermerModal();
+  }catch(e){ alert(e.message); }
+};
+function chargerFirebase(uid, email){
+  try{
+    const q = query(collection(db,"produits"), where("uid","==", uid));
+    onSnapshot(q, (snap)=>{
+      let list=[]; let totalVues=0;
+      snap.forEach(d=>{ let data=d.data(); data.idDoc=d.id; list.push(data); totalVues+=(data.vues||0); });
+      if(list.length>0){
+        mesProduitsGlobal = list;
+        document.getElementById('nbProduits').innerText = list.length;
+        document.getElementById('nbVues').innerText = totalVues;
+        let div = document.getElementById('mesAnnonces');
+        div.innerHTML = list.map(a=>`<div class="annonce-item"><div style="width:50px;height:50px;background:url('${a.photo||a.image||''}') center/cover;border-radius:8px;background-color:#eee"></div><div style="flex:1"><b>${a.produit||a.nom}</b> - ${parseInt(a.prix||0).toLocaleString()} FCFA<br><span style="font-size:12px;color:#65676B">${a.quantite||''} | 👁️ ${a.vues||0} vues</span></div><div><button class="btn-action btn-modifier" onclick="ouvrirModif('${a.idDoc}')">✏️</button><button class="btn-action btn-supprimer" onclick="supprimer('${a.idDoc}')">🗑️</button></div></div>`).join('');
+      }
+    });
+  }catch(e){ console.log("Firebase profil erreur Boss", e); }
+  if(email){
+    try{
+      const q2 = query(collection(db,"produits"), where("email","==", email));
+      onSnapshot(q2, (snap)=>{
+        let list=[]; snap.forEach(d=>{ let data=d.data(); data.idDoc=d.id; list.push(data); });
+        if(list.length>0 && mesProduitsGlobal.length===0){
+          mesProduitsGlobal = list;
+          document.getElementById('nbProduits').innerText = list.length;
+          let div = document.getElementById('mesAnnonces');
+          div.innerHTML = list.map(a=>`<div class="annonce-item"><div style="width:50px;height:50px;background:url('${a.photo||a.image||''}') center/cover;border-radius:8px;background-color:#eee"></div><div style="flex:1"><b>${a.produit||a.nom}</b> - ${parseInt(a.prix||0).toLocaleString()} FCFA<br><span style="font-size:12px;color:#65676B">${a.quantite||''}</span></div><div><button class="btn-action btn-modifier" onclick="ouvrirModif('${a.idDoc}')">✏️</button><button class="btn-action btn-supprimer" onclick="supprimer('${a.idDoc}')">🗑️</button></div></div>`).join('');
+        }
+      });
+    }catch(e){}
+  }
 }
-
-// ✅ 2. FIREBASE EN BONUS BOSS
+let localUser = JSON.parse(localStorage.getItem('utilisateurConnecte') || 'null');
+if(localUser && (localUser.id || localUser.uid)) chargerFirebase(localUser.id || localUser.uid, localUser.email);
 onAuthStateChanged(auth, (user)=>{
   if(user){
     let local = JSON.parse(localStorage.getItem('utilisateurConnecte') || 'null');
@@ -153,87 +211,9 @@ onAuthStateChanged(auth, (user)=>{
       localStorage.setItem('utilisateurConnecte', JSON.stringify(newLocal));
       afficherProfil(newLocal);
     }
-    chargerMesAnnoncesFirebase(user.uid);
+    chargerFirebase(user.uid, user.email);
   }
 });
-
-function chargerMesAnnoncesFirebase(uid){
-  try{
-    const q = query(collection(db,"produits"), where("uid","==", uid));
-    onSnapshot(q, (snap)=>{
-      let list = [];
-      let totalVues = 0;
-      snap.forEach(d=>{ let data=d.data(); data.idDoc=d.id; list.push(data); totalVues += (data.vues||0); });
-      if(list.length > 0){
-        mesProduits = list;
-        document.getElementById('nbProduits').innerText = list.length;
-        document.getElementById('nbVues').innerText = totalVues;
-        let div = document.getElementById('mesAnnonces');
-        div.innerHTML = list.map(a=>`
-          <div class="annonce-item">
-            <div style="width:50px;height:50px;background:url('${a.photo||a.image||''}') center/cover;border-radius:8px;background-color:#eee"></div>
-            <div style="flex:1"><b>${a.produit || a.nom}</b> - ${parseInt(a.prix||0).toLocaleString()} FCFA<br><span style="font-size:12px;color:#65676B">${a.quantite||''} | 👁️ ${a.vues||0} vues</span></div>
-            <div><button class="btn-action btn-modifier" onclick="ouvrirModif('${a.idDoc}')">✏️</button><button class="btn-action btn-supprimer" onclick="supprimer('${a.idDoc}')">🗑️</button></div>
-          </div>`).join('');
-      }
-    });
-  }catch(e){ console.log("Firebase profil erreur Boss", e); }
-}
-
-function chargerMesAnnoncesParEmail(email){
-  try{
-    const q = query(collection(db,"produits"), where("email","==", email));
-    onSnapshot(q, (snap)=>{
-      let list = [];
-      snap.forEach(d=>{ let data=d.data(); data.idDoc=d.id; list.push(data); });
-      if(list.length > 0 && mesProduits.length === 0){
-        mesProduits = list;
-        document.getElementById('nbProduits').innerText = list.length;
-        let div = document.getElementById('mesAnnonces');
-        div.innerHTML = list.map(a=>`
-          <div class="annonce-item">
-            <div style="width:50px;height:50px;background:url('${a.photo||a.image||''}') center/cover;border-radius:8px;background-color:#eee"></div>
-            <div style="flex:1"><b>${a.produit || a.nom}</b> - ${parseInt(a.prix||0).toLocaleString()} FCFA<br><span style="font-size:12px;color:#65676B">${a.quantite||''}</span></div>
-            <div><button class="btn-action btn-modifier" onclick="ouvrirModif('${a.idDoc}')">✏️</button><button class="btn-action btn-supprimer" onclick="supprimer('${a.idDoc}')">🗑️</button></div>
-          </div>`).join('');
-      }
-    });
-  }catch(e){}
-}
-
-window.ouvrirModif = function(idDoc){
-  let a = mesProduits.find(x=>x.idDoc===idDoc);
-  if(!a) return;
-  annonceEnCours = idDoc;
-  document.getElementById('modProduit').value = a.produit || a.nom || '';
-  document.getElementById('modPrix').value = a.prix || 0;
-  document.getElementById('modQuantite').value = a.quantite || '';
-  document.getElementById('modalModifier').style.display='flex';
-};
-window.fermerModal = function(){ document.getElementById('modalModifier').style.display='none'; };
-window.sauvegarderModif = async function(){
-  try{
-    await updateDoc(doc(db,"produits",annonceEnCours), { produit: document.getElementById('modProduit').value, nom: document.getElementById('modProduit').value, prix: parseInt(document.getElementById('modPrix').value), quantite: document.getElementById('modQuantite').value });
-    alert("✅ Modifié Boss!");
-    fermerModal();
-  }catch(e){ alert(e.message); }
-};
-window.supprimer = async function(idDoc){
-  if(!confirm("Supprimer cette annonce Boss?")) return;
-  try{ await deleteDoc(doc(db,"produits",idDoc)); alert("Supprimé Boss!"); }catch(e){ alert(e.message); }
-};
-window.seDeconnecter = async function(){
-  if(confirm("Se déconnecter Boss?")){
-    try{ await signOut(auth); }catch(e){}
-    localStorage.removeItem('utilisateurConnecte');
-    localStorage.removeItem('adminiAuth');
-    window.location.href="login.html";
-  }
-};
-window.partagerProfil = function(){
-  let texte = `🌾 Profil FARMCHAIN 🌾\n\n👤 ${currentUser?.email || ''}\n📦 ${mesProduits.length} produits\n\nFARMCHAIN - Marché Agricole`;
-  window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`,'_blank');
-};
 </script>
 </body>
-    </html>
+</html>
