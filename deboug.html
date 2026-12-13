@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html><body style="font-family:sans-serif;padding:20px">
+<h2>DEBUG FIREBASE BOSS</h2>
+<div id="r">Test en cours...</div>
+<script type="module">
+import { auth, db } from "./firebase.js";
+import { signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+document.getElementById("r").innerHTML = "✅ firebase.js CHARGÉ BOSS<br>auth = " + !!auth + "<br>db = " + !!db + "<br><br>Test login godwin...";
+try {
+  const u = await signInWithEmailAndPassword(auth, "godwin@gmail.com", "123456");
+  document.getElementById("r").innerHTML += "<br>✅ LOGIN OK BOSS UID = " + u.user.uid;
+} catch(e) {
+  document.getElementById("r").innerHTML += "<br>❌ ERREUR REELLE BOSS:<br><b>" + e.code + "</b><br>" + e.message;
+}
+</script>
+</body></html>
