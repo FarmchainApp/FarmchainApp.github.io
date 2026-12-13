@@ -1,0 +1,138 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Connexion - FARMCHAIN</title>
+<style>
+:root{--vert:#2E7D32}
+body{font-family:'Segoe UI',Arial;background:var(--vert);margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:15px}
+.box{background:white;padding:25px;border-radius:15px;width:100%;max-width:400px}
+.logo{text-align:center;font-size:28px;font-weight:bold;color:var(--vert);margin-bottom:20px}
+.input{width:100%;padding:14px;margin:8px 0;border:2px solid #ddd;border-radius:8px;box-sizing:border-box;font-size:15px}
+.btn{background:var(--vert);color:white;padding:14px;border:none;border-radius:8px;width:100%;font-weight:bold;font-size:16px;margin-top:10px;cursor:pointer}
+.btn:disabled{opacity:0.6}
+.link{text-align:center;margin-top:15px;font-size:14px}
+.link a{color:var(--vert);font-weight:bold;text-decoration:none}
+#msg{text-align:center;font-size:13px;color:#D32F2F;margin-top:10px;min-height:18px}
+</style>
+</head>
+<body>
+<div class="box">
+<div class="logo">🌽 FARMCHAIN</div>
+<h2 style="text-align:center">Connexion</h2>
+<input class="input" type="email" id="email" placeholder="Email">
+<input class="input" type="password" id="mdp" placeholder="Mot de passe">
+<button class="btn" id="btnLogin" onclick="seConnecter()">Se connecter</button>
+<div id="msg"></div>
+<div class="link">Pas de compte ? <a href="signup.html">S'inscrire</a></div>
+<div class="link"><a href="index.html">← Retour Accueil</a></div>
+</div>
+
+<script type="module">
+import { auth, signInWithEmailAndPassword, createUserWithEmailAndPassword } from './firebase.js';
+
+function showMsg(t){ document.getElementById('msg').innerText = t; }
+
+function loginLocal(email, mdp){
+  let utilisateurs = JSON.parse(localStorage.getItem('utilisateurs') || '[]');
+  let user = utilisateurs.find(u => u.email && u.email.toLowerCase() === email && (u.mdp === mdp || u.password === mdp));
+  if(!user){
+    user = utilisateurs.find(u => (u.numero === email || u.telephone === email) && (u.mdp === mdp || u.password === mdp));
+  }
+  return user || null;
+}
+
+window.seConnecter = async function(){
+  let email = document.getElementById('email').value.toLowerCase().trim();
+  let mdp = document.getElementById('mdp').value.trim();
+  if(!email || !mdp){ alert("Remplis email + mot de passe Boss!"); return; }
+  let btn = document.getElementById('btnLogin');
+  btn.disabled = true;
+  btn.innerText = "Connexion Boss... ⏳";
+  showMsg("");
+
+  // 1. On essaie Firebase d'abord Boss
+  try{
+    let cred = await signInWithEmailAndPassword(auth, email, mdp);
+    let fbUser = cred.user;
+    // On garde les infos locales si elles existent Boss, mais on met le VRAI UID Firebase Boss
+    let local = loginLocal(email, mdp);
+    let finalUser = {
+      id: fbUser.uid,
+      uid: fbUser.uid,
+      nom: local ? (local.nom || local.name || email.split('@')[0]) : email.split('@')[0],
+      name: local ? (local.nom || local.name || email.split('@')[0]) : email.split('@')[0],
+      email: email,
+      ville: local ? (local.ville || 'Lomé') : 'Lomé',
+      pays: local ? (local.pays || 'Togo') : 'Togo',
+      photo: local ? (local.photo || '') : '',
+      numero: local ? (local.numero || local.telephone || '') : ''
+    };
+    localStorage.setItem('utilisateurConnecte', JSON.stringify(finalUser));
+    // On met à jour aussi la liste utilisateurs Boss avec le vrai UID Boss
+    let utilisateurs = JSON.parse(localStorage.getItem('utilisateurs') || '[]');
+    let idx = utilisateurs.findIndex(u => u.email && u.email.toLowerCase() === email);
+    if(idx >= 0){ utilisateurs[idx] = {...utilisateurs[idx], ...finalUser, mdp: mdp, password: mdp}; }
+    else { utilisateurs.push({...finalUser, mdp: mdp, password: mdp}); }
+    localStorage.setItem('utilisateurs', JSON.stringify(utilisateurs));
+    window.location.href = "index.html";
+    return;
+  }catch(e){
+    console.log("Firebase login erreur Boss", e.code, e.message);
+    // 2. Si compte Firebase n'existe pas Boss, on le crée Boss (migration auto Boss)
+    if(e.code === 'auth/user-not-found' || e.code === 'auth/invalid-credential'){
+      let local = loginLocal(email, mdp);
+      if(local){
+        try{
+          let cred2 = await createUserWithEmailAndPassword(auth, email, mdp);
+          let fbUser = cred2.user;
+          let finalUser = {
+            id: fbUser.uid, uid: fbUser.uid,
+            nom: local.nom || local.name || email.split('@')[0],
+            name: local.nom || local.name || email.split('@')[0],
+            email: email,
+            ville: local.ville || 'Lomé', pays: local.pays || 'Togo',
+            photo: local.photo || '', numero: local.numero || local.telephone || ''
+          };
+          localStorage.setItem('utilisateurConnecte', JSON.stringify(finalUser));
+          let utilisateurs = JSON.parse(localStorage.getItem('utilisateurs') || '[]');
+          let idx = utilisateurs.findIndex(u => u.email && u.email.toLowerCase() === email);
+          if(idx >= 0){ utilisateurs[idx] = {...utilisateurs[idx], ...finalUser, mdp: mdp, password: mdp}; }
+          localStorage.setItem('utilisateurs', JSON.stringify(utilisateurs));
+          showMsg("✅ Compte Firebase créé Boss! Connexion...");
+          setTimeout(()=>{ window.location.href = "index.html"; }, 500);
+          return;
+        }catch(e2){
+          console.log("Création Firebase erreur Boss", e2);
+          // On tombe sur local Boss
+        }
+      }
+    }
+    // 3. Fallback LOCAL Boss, si Firebase en panne Boss
+    let localOnly = loginLocal(email, mdp);
+    if(localOnly){
+      showMsg("⚠️ Firebase indisponible Boss, connexion locale Boss...");
+      localStorage.setItem('utilisateurConnecte', JSON.stringify(localOnly));
+      setTimeout(()=>{ window.location.href = "index.html"; }, 800);
+      return;
+    }
+    showMsg("⚠️ Email ou mot de passe incorrect Boss! Vérifie: " + email);
+    alert("⚠️ Email ou mot de passe incorrect Boss! Vérifie: " + email);
+    btn.disabled = false;
+    btn.innerText = "Se connecter";
+  }
+};
+
+window.recuperer = function(){
+  let email = document.getElementById('email').value.toLowerCase().trim();
+  if(!email) return alert("Tape ton email d'abord Boss!");
+  let users = JSON.parse(localStorage.getItem('utilisateurs')||'[]');
+  let u = users.find(x=>x.email && x.email.toLowerCase()===email);
+  if(!u) return alert("Aucun compte avec "+email);
+  alert("Boss ton mot de passe est: "+(u.mdp||u.password));
+};
+</script>
+</body>
+</html>
