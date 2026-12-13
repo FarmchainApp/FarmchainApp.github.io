@@ -12,3 +12,4 @@ const firebaseConfig = {
   messagingSenderId: "602624234480",
   appId: "1:602624234480:web:536e4d61780d13bd630335"
 };
+
