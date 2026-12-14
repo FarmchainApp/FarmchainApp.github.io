@@ -96,24 +96,29 @@ import { auth, db, collection, query, where, onSnapshot, doc, deleteDoc, updateD
 window.__firebaseSignOut = async function(){ try{ await signOut(auth); }catch(e){} };
 window.__firebaseDelete = async function(idDoc){ try{ await deleteDoc(doc(db,"produits",idDoc)); alert("Supprimé Boss!"); location.reload(); }catch(e){ alert(e.message); } };
 window.__firebaseSave = async function(){ try{ await updateDoc(doc(db,"produits",annonceEnCoursGlobal), { produit: document.getElementById('modProduit').value, nom: document.getElementById('modProduit').value, prix: parseInt(document.getElementById('modPrix').value), quantite: document.getElementById('modQuantite').value }); alert("✅ Modifié Boss!"); fermerModal(); }catch(e){ alert(e.message); } };
-async function chargerFirebase(uid, email){
+function chargerFirebase(uid, email){
   try{
-    const { getDocs } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-    const snap = await getDocs(collection(db, "produits"));
-    const tout = [];
-    snap.forEach(d=>{ let data=d.data(); data.idDoc=d.id; tout.push(data); });
-    const list = tout.filter(p => String(p.uid) === String(uid) || (email && String(p.email||"").toLowerCase().trim() === String(email).toLowerCase().trim()));
-    mesProduitsGlobal = list;
-    document.getElementById('nbProduits').innerText = list.length;
-    let totalVues = 0; list.forEach(a=>{ totalVues += (a.vues||0); });
-    document.getElementById('nbVues').innerText = totalVues;
-    let div = document.getElementById('mesAnnonces');
-    if(list.length===0){
-      div.innerHTML = 'Aucune annonce Boss. <a href="vendre.html">Publie ta première annonce Boss</a>';
-    } else {
-      div.innerHTML = list.map(a=>`<div class="annonce-item"><div style="width:50px;height:50px;background:url('${a.photo||a.image||''}') center/cover;border-radius:8px;background-color:#eee"></div><div style="flex:1"><b>${a.produit||a.nom}</b> - ${parseInt(a.prix||0).toLocaleString()} FCFA<br><span style="font-size:12px;color:#65676B">${a.quantite||''} | 👁️ ${a.vues||0} vues</span></div><div><button class="btn-action btn-modifier" onclick="ouvrirModif('${a.idDoc}')">✏️</button><button class="btn-action btn-supprimer" onclick="supprimer('${a.idDoc}')">🗑️</button></div></div>`).join('');
-    }
-  }catch(e){ console.log("Firebase profil erreur Boss", e); document.getElementById('mesAnnonces').innerHTML = 'Erreur Boss: '+e.message; }
+    const q = query(collection(db,"produits"));
+    onSnapshot(q, (snap)=>{
+      let tout = [];
+      snap.forEach(d=>{ let data=d.data(); data.idDoc=d.id; tout.push(data); });
+      let list = tout.filter(p => String(p.uid) === String(uid) || (email && String(p.email||"").toLowerCase().trim() === String(email).toLowerCase().trim()));
+      mesProduitsGlobal = list;
+      document.getElementById('nbProduits').innerText = list.length;
+      let totalVues = 0; list.forEach(a=>{ totalVues += (a.vues||0); });
+      document.getElementById('nbVues').innerText = totalVues;
+      let div = document.getElementById('mesAnnonces');
+      if(list.length===0){
+        div.innerHTML = 'Aucune annonce Boss. <a href="vendre.html">Publie ta première annonce Boss</a>';
+      } else {
+        div.innerHTML = list.map(a=>`<div class="annonce-item"><div style="width:50px;height:50px;background:url('${a.photo||a.image||''}') center/cover;border-radius:8px;background-color:#eee"></div><div style="flex:1"><b>${a.produit||a.nom}</b> - ${parseInt(a.prix||0).toLocaleString()} FCFA<br><span style="font-size:12px;color:#65676B">${a.quantite||''} | 👁️ ${a.vues||0} vues</span></div><div><button class="btn-action btn-modifier" onclick="ouvrirModif('${a.idDoc}')">✏️</button><button class="btn-action btn-supprimer" onclick="supprimer('${a.idDoc}')">🗑️</button></div></div>`).join('');
+      }
+    }, (err)=>{
+      document.getElementById('mesAnnonces').innerHTML = 'Erreur Firestore Boss: '+err.message;
+    });
+  }catch(e){
+    document.getElementById('mesAnnonces').innerHTML = 'Erreur Boss: '+e.message;
+  }
 }
 let localUser = JSON.parse(localStorage.getItem('utilisateurConnecte') || 'null');
 if(localUser && (localUser.id || localUser.uid)) chargerFirebase(localUser.id || localUser.uid, localUser.email);
@@ -131,3 +136,4 @@ onAuthStateChanged(auth, (user)=>{
 </script>
 </body>
 </html>
+ 
