@@ -4,15 +4,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Vendre - FARMCHAIN</title>
-<style>
-body{font-family:Arial;background:#F0F2F5;margin:0;padding:15px;padding-bottom:80px}
-.header{background:#2E7D32;color:white;padding:15px;display:flex;gap:10px;align-items:center;margin:-15px -15px 15px -15px}
-.container{background:white;padding:20px;border-radius:12px}
-input,textarea{width:100%;padding:12px;border:2px solid #ddd;border-radius:8px;margin-bottom:10px;box-sizing:border-box}
-.photo-preview{width:100%;height:200px;border:2px dashed #2E7D32;border-radius:10px;display:flex;align-items:center;justify-content:center;background-size:cover;background-position:center;cursor:pointer;background-color:#E8F5E9}
-.btn-valider{width:100%;background:#2E7D32;color:white;border:none;padding:15px;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer}
-.profil-info{background:#E8F5E9;padding:10px;border-radius:8px;margin-bottom:15px}
-</style>
+<style> body{font-family:Arial;background:#F0F2F5;margin:0;padding:15px;padding-bottom:80px} .header{background:#2E7D32;color:white;padding:15px;display:flex;gap:10px;align-items:center;margin:-15px -15px 15px -15px} .container{background:white;padding:20px;border-radius:12px} input,textarea{width:100%;padding:12px;border:2px solid #ddd;border-radius:8px;margin-bottom:10px;box-sizing:border-box} .photo-preview{width:100%;height:200px;border:2px dashed #2E7D32;border-radius:10px;display:flex;align-items:center;justify-content:center;background-size:cover;background-position:center;cursor:pointer;background-color:#E8F5E9} .btn-valider{width:100%;background:#2E7D32;color:white;border:none;padding:15px;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer} .profil-info{background:#E8F5E9;padding:10px;border-radius:8px;margin-bottom:15px} </style>
 </head>
 <body>
 <div class="header"><a href="index.html" style="color:white;text-decoration:none;font-size:22px">←</a><h1 style="margin:0;font-size:18px">Déposer produit</h1></div>
@@ -30,71 +22,30 @@ input,textarea{width:100%;padding:12px;border:2px solid #ddd;border-radius:8px;m
 </div>
 <script>
 let currentUser = JSON.parse(localStorage.getItem('utilisateurConnecte') || 'null');
-if(!currentUser){ alert("Connecte-toi d'abord Boss pour vendre!"); window.location.href = "login.html"; }
-else {
-  document.getElementById('infoProfil').innerText = "✅ Publié par: " + (currentUser.nom || currentUser.email) + " - " + currentUser.email;
-  document.getElementById('ville').value = currentUser.ville || localStorage.getItem('ville') || 'Kandé';
-}
+if(!currentUser){ alert("Connecte-toi d'abord Boss pour vendre!"); window.location.href = "login.html"; } else { document.getElementById('infoProfil').innerText = "✅ Publié par: " + (currentUser.nom || currentUser.email) + " - " + currentUser.email; document.getElementById('ville').value = currentUser.ville || localStorage.getItem('ville') || 'Kandé'; }
 let photoBase64 = "";
 let vocale = JSON.parse(localStorage.getItem('annonceVocale') || 'null');
-if(vocale){
-  if(vocale.produit) document.getElementById('produit').value = vocale.produit;
-  if(vocale.prix) document.getElementById('prix').value = vocale.prix;
-  if(vocale.quantite) document.getElementById('quantite').value = vocale.quantite;
-  if(vocale.ville) document.getElementById('ville').value = vocale.ville;
-  if(vocale.description) document.getElementById('description').value = vocale.description;
-  localStorage.removeItem('annonceVocale');
-}
+if(vocale){ if(vocale.produit) document.getElementById('produit').value = vocale.produit; if(vocale.prix) document.getElementById('prix').value = vocale.prix; if(vocale.quantite) document.getElementById('quantite').value = vocale.quantite; if(vocale.ville) document.getElementById('ville').value = vocale.ville; if(vocale.description) document.getElementById('description').value = vocale.description; localStorage.removeItem('annonceVocale'); }
 let preview = document.getElementById('preview');
 let photoInput = document.getElementById('photoInput');
 let photoSpan = document.getElementById('photoSpan');
 let btnPublier = document.getElementById('btnPublier');
 preview.onclick = () => photoInput.click();
-photoInput.addEventListener('change', function(e){
-  let file = e.target.files[0]; if(!file) return;
-  let reader = new FileReader();
-  reader.onload = function(ev){
-    let img = new Image();
-    img.onload = function(){
-      let canvas = document.createElement('canvas');
-      let max=600, w=img.width, h=img.height;
-      if(w>h && w>max){ h=h*max/w; w=max; } else if(h>max){ w=w*max/h; h=max; }
-      canvas.width=w; canvas.height=h; canvas.getContext('2d').drawImage(img,0,0,w,h);
-      photoBase64 = canvas.toDataURL('image/jpeg',0.5);
-      preview.style.backgroundImage = `url('${photoBase64}')`;
-      photoSpan.style.display='none';
-      document.getElementById('msg').innerText='✅ Photo prête Boss!';
-    }; img.src = ev.target.result;
-  }; reader.readAsDataURL(file);
-});
+photoInput.addEventListener('change', function(e){ let file = e.target.files[0]; if(!file) return; let reader = new FileReader(); reader.onload = function(ev){ let img = new Image(); img.onload = function(){ let canvas = document.createElement('canvas'); let max=600, w=img.width, h=img.height; if(w>h && w>max){ h=h*max/w; w=max; } else if(h>max){ w=w*max/h; h=max; } canvas.width=w; canvas.height=h; canvas.getContext('2d').drawImage(img,0,0,w,h); photoBase64 = canvas.toDataURL('image/jpeg',0.5); preview.style.backgroundImage = `url('${photoBase64}')`; photoSpan.style.display='none'; document.getElementById('msg').innerText='✅ Photo prête Boss!'; }; img.src = ev.target.result; }; reader.readAsDataURL(file); });
 btnPublier.onclick = async function(){
-  currentUser = JSON.parse(localStorage.getItem('utilisateurConnecte') || 'null');
-  if(!currentUser){ alert("Connecte-toi Boss!"); return window.location.href="login.html"; }
-  let produit = document.getElementById('produit').value.trim();
-  let prix = document.getElementById('prix').value;
-  let quantite = document.getElementById('quantite').value.trim();
-  let ville = document.getElementById('ville').value.trim();
-  let desc = document.getElementById('description').value.trim();
-  if(!produit || !prix || !ville){ alert("⚠️ Remplis Nom, Prix et Ville Boss!"); return; }
-  btnPublier.disabled=true; btnPublier.innerText="Publication... ⏳";
-  document.getElementById('msg').innerText='Envoi vers Firestore Boss...';
-  let nouvelle = {produit:produit, nom:produit, prix:parseInt(prix), quantite:quantite, ville:ville, description:desc, photo:photoBase64, image:photoBase64, uid: currentUser.uid || currentUser.id, email: currentUser.email, nomVendeur: currentUser.nom, vendeur: currentUser.nom};
-  try{
-    let fb = await import('./firebase.js');
-    let docRef = await fb.addDoc(fb.collection(fb.db,"produits"), {...nouvelle, createdAt: fb.serverTimestamp(), date: fb.serverTimestamp()});
-    let annonces = JSON.parse(localStorage.getItem('farmchain_annonces') || "[]");
-    annonces.unshift({...nouvelle, id: docRef.id, date: Date.now()});
-    localStorage.setItem('farmchain_annonces', JSON.stringify(annonces));
-    document.getElementById('msg').innerText='✅ Publié dans Firestore Boss! ID: ' + docRef.id;
-    alert("✅ Annonce publiée dans Firestore Boss!");
-    window.location.href="index.html";
-  }catch(e){
-    document.getElementById('msg').innerText='❌ FIRESTORE ERREUR BOSS: ' + e.code + ' ' + e.message;
-    alert("❌ Erreur Firestore Boss: " + e.code + " " + e.message);
-    btnPublier.disabled=false; btnPublier.innerText="🚀 Publier l'annonce";
-    return;
-  }
-};
+currentUser = JSON.parse(localStorage.getItem('utilisateurConnecte') || 'null');
+if(!currentUser){ alert("Connecte-toi Boss!"); return window.location.href="login.html"; }
+let produit = document.getElementById('produit').value.trim();
+let prix = document.getElementById('prix').value;
+let quantite = document.getElementById('quantite').value.trim();
+let ville = document.getElementById('ville').value.trim();
+let desc = document.getElementById('description').value.trim();
+if(!produit || !prix || !ville){ alert("⚠️ Remplis Nom, Prix et Ville Boss!"); return; }
+btnPublier.disabled=true; btnPublier.innerText="Publication... ⏳"; document.getElementById('msg').innerText='Envoi vers Firestore Boss...';
+let nouvelle = {produit:produit, nom:produit, prix:parseInt(prix), quantite:quantite, ville:ville, description:desc, photo:photoBase64, image:photoBase64, uid: currentUser.uid || currentUser.id, email: currentUser.email, nomVendeur: currentUser.nom, vendeur: currentUser.nom};
+try{ let fb = await import('./firebase.js'); let docRef = await fb.addDoc(fb.collection(fb.db,"produits"), {...nouvelle, createdAt: fb.serverTimestamp(), date: fb.serverTimestamp()});
+document.getElementById('msg').innerText='✅ Publié dans Firestore Boss! ID: ' + docRef.id; alert("✅ Annonce publiée dans Firestore Boss!"); window.location.href="index.html"; }catch(e){ document.getElementById('msg').innerText='❌ FIRESTORE ERREUR BOSS: ' + e.code + ' ' + e.message; alert("❌ Erreur Firestore Boss: " + e.code + " " + e.message); btnPublier.disabled=false; btnPublier.innerText="🚀 Publier l'annonce"; return; } };
 </script>
 </body>
 </html>
+
