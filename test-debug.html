@@ -1,0 +1,22 @@
+
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>DEBUG</title></head>
+<body style="font-family:Arial;padding:15px">
+<h2>DEBUG BOSS 🔥</h2>
+<div id="info" style="background:#eee;padding:10px;border-radius:8px">Chargement...</div>
+<div id="liste" style="margin-top:15px"></div>
+<script type="module">
+import { db, collection, query, onSnapshot } from './firebase.js';
+let localUser = JSON.parse(localStorage.getItem('utilisateurConnecte') || 'null');
+document.getElementById('info').innerHTML = 'localUser = ' + JSON.stringify(localUser) + '<br><br>En attente Firestore...';
+const q = query(collection(db,"produits"));
+onSnapshot(q, (snap)=>{
+  let tout = [];
+  snap.forEach(d=>{ let data=d.data(); data.idDoc=d.id; tout.push(data); });
+  document.getElementById('info').innerHTML = 'localUser = ' + JSON.stringify(localUser) + '<br><br>TOTAL dans Firestore = ' + tout.length + '<br>TOUT = ' + JSON.stringify(tout);
+  document.getElementById('liste').innerHTML = tout.map(p=>`<div style="border:1px solid #ddd;padding:10px;margin:5px;border-radius:8px"><b>${p.produit||p.nom}</b> - ${p.prix} FCFA<br>uid Firestore = ${p.uid} (type: ${typeof p.uid})<br>email Firestore = ${p.email}<br>uid Local = ${localUser ? (localUser.id||localUser.uid) : 'NULL'} (type: ${localUser ? typeof (localUser.id||localUser.uid) : '?'})<br>String egal ? ${localUser ? (String(p.uid)===String(localUser.id||localUser.uid)) : '?'}</div>`).join('');
+}, (err)=>{
+  document.getElementById('info').innerHTML = 'ERREUR Firestore Boss: ' + err.message;
+});
+</script>
+</body></html>
