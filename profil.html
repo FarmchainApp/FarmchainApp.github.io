@@ -94,6 +94,7 @@ else { document.getElementById('nomUser').innerText = 'Pas connecté Boss'; docu
 </script>
 <script type="module">
 import { auth, db, collection, query, onSnapshot, doc, deleteDoc, updateDoc, onAuthStateChanged, signOut } from './firebase.js';
+  document.getElementById('mesAnnonces').innerHTML = 'MODULE OK Boss - je suis lancé Boss!';
 window.__firebaseSignOut = async function(){ try{ await signOut(auth); }catch(e){} };
 window.__firebaseDelete = async function(idDoc){ try{ await deleteDoc(doc(db,"produits",idDoc)); alert("Supprimé Boss!"); location.reload(); }catch(e){ alert(e.message); } };
 window.__firebaseSave = async function(){ try{ await updateDoc(doc(db,"produits",annonceEnCoursGlobal), { produit: document.getElementById('modProduit').value, nom: document.getElementById('modProduit').value, prix: parseInt(document.getElementById('modPrix').value), quantite: document.getElementById('modQuantite').value }); alert("✅ Modifié Boss!"); fermerModal(); }catch(e){ alert(e.message); } };
