@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demande - FARMCHAIN</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<style>
+:root{--vert:#2E7D32;--gris:#F0F2F5}
+body{font-family:'Segoe UI',Arial;background:var(--gris);margin:0;padding:15px;padding-bottom:90px}
+.header{background:var(--vert);color:white;padding:15px;text-align:center;font-size:18px;font-weight:bold}
+.btn-micro{width:150px;height:150px;border-radius:50%;background:var(--vert);border:none;color:white;font-size:50px;margin:30px auto;display:block;box-shadow:0 5px 20px rgba(46,125,50,0.4)}
+.btn-micro:active{transform:scale(0.9)}
+.input-box{width:100%;padding:12px;margin:8px 0;border-radius:8px;border:2px solid #ddd;box-sizing:border-box;font-size:15px}
+textarea{width:100%;padding:12px;border:2px solid #ddd;border-radius:8px;box-sizing:border-box;font-size:15px}
+.btn-publier{width:100%;background:var(--vert);color:white;border:none;padding:15px;border-radius:10px;font-size:16px;font-weight:bold;margin-top:15px}
+.btn-retour{width:100%;background:white;border:1px solid #ddd;color:#333;padding:12px;border-radius:10px;font-weight:bold;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="header">🎤 Dictée Vocale FARMCHAIN</div>
+<p style="text-align:center;margin:15px 0">Appuie et dis: "Je cherche 50kg de riz à Lomé"</p>
+<input type="text" id="inputNom" class="input-box" placeholder="Ton nom complet">
+<input type="tel" id="inputTel" class="input-box" placeholder="Ton numéro WhatsApp: 90 12 34 56">
+<input type="text" id="inputVille" class="input-box" placeholder="Ta ville: Lomé" value="Lomé">
+<button class="btn-micro" onclick="dicteeDemande()">🎤</button>
+<textarea id="resultat" rows="4" placeholder="Ta demande va s'afficher ici..."></textarea>
+<button class="btn-publier" id="btnPublier" onclick="publierDemande()">Publier la demande</button>
+<button class="btn-retour" onclick="window.location.href='index.html'">← Retour Accueil</button>
+<script>
+function dicteeDemande(){
+  var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SpeechRecognition){
+    var texte = prompt("🎤 Micro non disponible!\nTape ta demande ici:\nEx: Je cherche 50kg de riz à Lomé");
+    if(texte) document.getElementById('resultat').value = texte;
+    return;
+  }
+  var micro = new SpeechRecognition();
+  micro.lang = "fr-FR";
+  micro.start();
+  alert("🎤 Parle maintenant...");
+  micro.onresult = function(e){ document.getElementById('resultat').value = e.results[0][0].transcript; };
+  micro.onerror = function(){
+    var texte2 = prompt("🎤 Micro bloqué!\nTape ta demande ici:");
+    if(texte2) document.getElementById('resultat').value = texte2;
+  };
+}
+(function(){
+  var u = null;
+  try{ u = JSON.parse(localStorage.getItem('utilisateurConnecte') || 'null'); }catch(e){}
+  if(u){
+    if(u.nom) document.getElementById('inputNom').value = u.nom;
+    if(u.telephone || u.numero) document.getElementById('inputTel').value = u.telephone || u.numero;
+    if(u.ville) document.getElementById('inputVille').value = u.ville;
+  }
+})();
+async function publierDemande(){
+  var nom = document.getElementById('inputNom').value.trim();
+  var tel = document.getElementById('inputTel').value.trim();
+  var ville = document.getElementById('inputVille').value.trim() || "Lomé";
+  var texte = document.getElementById('resultat').value.trim();
+  if(!nom || !tel) return alert("⚠️ Remplis Nom + Numéro d'abord Boss!");
+  if(!texte) return alert("⚠️ Dictée ou tape ta demande d'abord Boss!");
+  var localUser = null;
+  try{ localUser = JSON.parse(localStorage.getItem('utilisateurConnecte') || 'null'); }catch(e){}
+  var fbUser = null;
+  try{ fbUser = firebase.auth().currentUser; }catch(e){}
+  if(!localUser && !fbUser) return alert("⚠️ Boss, connecte-toi d'abord Boss! Va sur login.html Boss!");
+  var uid = fbUser ? fbUser.uid : (localUser ? (localUser.uid || localUser.id || "") : "");
+  var btn = document.getElementById('btnPublier');
+  btn.innerText = "Publication Boss... ⏳"; btn.disabled = true;
+  var nouvelle = {
+    nom: nom, nomVendeur: nom, tel: tel, telephone: tel, numeroVendeur: tel,
+    ville: ville, pays: "Togo",
+    texte: texte, produit: texte, nomProduit: texte, description: texte, contenu: texte,
+    type: "demande", source: "micro", categorie: "Tous",
+    email: localUser ? (localUser.email || "") : (fbUser ? (fbUser.email || "") : ""),
+    uid: uid, auteurUid: uid,
+    date: new Date().toLocaleDateString(), createdAt: Date.now(),
+    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+    prix: 0, vues: 0, likes: 0, commentaires: []
+  };
+  try{ var demandes = JSON.parse(localStorage.getItem('mesDemandes') || '[]'); demandes.unshift(nouvelle); localStorage.setItem('mesDemandes', JSON.stringify(demandes)); }catch(e){}
+  try{ var commu = JSON.parse(localStorage.getItem('farmchain_communautes') || '[]'); commu.unshift(nouvelle); localStorage.setItem('farmchain_communautes', JSON.stringify(commu)); }catch(e){}
+  try{
+    await firebase.firestore().collection("communautes").add(nouvelle);
+    console.log("Firebase Micro -> communautes OK Boss!");
+  }catch(e){ console.log("Firebase communautes erreur Boss", e); }
+  try{ await firebase.firestore().collection("demandes").add(nouvelle); }catch(e){ console.log("Firebase demandes erreur Boss", e); }
+  alert("✅ Demande publiée Boss! Va voir dans Communautés Boss!");
+  window.location.href = "communautes.html";
+}
+document.addEventListener('DOMContentLoaded', function(){
+  try{
+    var firebaseConfig = { apiKey: "AIzaSyABZxbjq1HXEJq7PoKpXvUKBQFjrDZBJrQ", authDomain: "farmchain-tg.firebaseapp.com", databaseURL: "https://farmchain-tg-default-rtdb.europe-west1.firebasedatabase.app", projectId: "farmchain-tg", storageBucket: "farmchain-tg.firebasestorage.app", messagingSenderId: "602624234480", appId: "1:602624234480:web:536e4d61780d13bd630335" };
+    if(!firebase.apps.length){ firebase.initializeApp(firebaseConfig); }
+  }catch(e){ console.log(e); }
+});
+</script>
+</body>
+</html>
