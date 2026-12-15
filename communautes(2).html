@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Communauté - FARMCHAIN</title>
+<style>
+
+:root{--v:#2e7d32;--v-dark:#205d25;--g:#f3f6f3;--t:#66706a;--line:#e5ebe5;--surface:#fff;--shadow:0 8px 28px rgba(26,66,31,.07)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;background:var(--g);padding-bottom:104px;color:#1d281f}
+button,input,textarea,select{font:inherit}button{cursor:pointer}
+.shell{width:min(100% - 28px,860px);margin:0 auto}
+.top{background:rgba(255,255,255,.96);backdrop-filter:blur(12px);padding:11px max(14px,calc((100vw - 860px)/2));display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50;box-shadow:0 1px 0 rgba(26,66,31,.08)}
+.brand{display:flex;align-items:center;gap:10px;min-width:180px}.brand img{width:46px;height:46px;object-fit:contain;border-radius:13px}.brandcopy{display:flex;flex-direction:column;gap:1px}.brandcopy h1{margin:0;font-size:19px;line-height:1.15;color:var(--v);letter-spacing:.2px}.brandcopy span{font-size:11px;color:var(--t)}
+.top input{flex:1;min-width:0;border:1px solid transparent;background:#f1f5f1;border-radius:24px;padding:11px 16px;outline:none;font-size:14px;transition:.2s}.top input:focus{border-color:#9ac79d;background:#fff;box-shadow:0 0 0 3px rgba(46,125,50,.1)}
+.chips{background:#fff;display:flex;gap:8px;overflow-x:auto;padding:11px max(14px,calc((100vw - 860px)/2));border-bottom:1px solid var(--line);scrollbar-width:thin}
+.chip{border:1px solid transparent;background:#f1f4f1;border-radius:22px;padding:9px 15px;white-space:nowrap;font-size:13px;font-weight:650;color:#59645c;transition:.18s}.chip:hover{border-color:#c6ddc8}.chip.on{background:#e5f3e6;color:var(--v);border-color:#c9e4cb}
+.box,.post{background:var(--surface);margin:12px 0;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.box{padding:16px}.row{display:flex;gap:11px;align-items:flex-start}
+.av{width:42px;height:42px;border-radius:50%;background:linear-gradient(145deg,#3b9842,#23652a);color:#fff;font-weight:750;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+textarea{flex:1;min-width:0;border:1px solid transparent;background:#f3f6f3;border-radius:14px;padding:12px 14px;font:inherit;resize:vertical;outline:none;min-height:48px;line-height:1.45}textarea:focus{border-color:#b8d9bb;background:#fff}
+.tools{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}.tools select,.tools button{border:1px solid var(--line);background:#f5f7f5;border-radius:10px;padding:10px 12px;font-size:13px;color:#435047}.tools .pub{flex:1;min-width:110px;background:var(--v);border-color:var(--v);color:#fff;font-weight:750}.tools .pub:hover{background:var(--v-dark)}.tools .pub:disabled{opacity:.6}
+#prev{position:relative;margin-top:12px}#prev img{width:100%;border-radius:12px;max-height:300px;object-fit:cover}#prev button{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:none;background:#b3261e;color:#fff}
+.ph{display:flex;align-items:center;gap:10px;padding:14px 16px 0}.pw{flex:1;min-width:0}.sub{font-size:12px;color:var(--t)}.ph .act{border:none;background:#f4f6f4;border-radius:9px;font-size:17px;padding:7px 9px;color:var(--t)}
+.txt{padding:10px 16px 13px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}.pimg{width:100%;max-height:540px;object-fit:cover;display:block;cursor:zoom-in}
+.st{display:flex;justify-content:space-between;gap:12px;padding:10px 16px;font-size:13px;color:var(--t);border-bottom:1px solid #edf0ed}.st button{border:none;background:none;color:var(--t);font-size:13px;padding:0}.ac{display:flex;padding:5px 9px;gap:4px}.ac button{flex:1;border:none;background:none;padding:11px 6px;border-radius:9px;font-weight:650;font-size:13px;color:#66716a}.ac button:hover{background:#f1f6f1}.ac button.on{color:var(--v)}
+.cb{padding:12px 16px;border-top:1px solid #edf0ed}.com{background:#f1f5f1;border-radius:12px;padding:9px 12px;margin:7px 0;font-size:14px;overflow-wrap:anywhere}.cf{display:flex;gap:7px;margin-top:9px}.cf input{flex:1;min-width:0;padding:10px 13px;border:1px solid #dce5dc;border-radius:22px;font-size:14px;outline:none}.cf input:focus{border-color:#8fbd93}.cf button{border:none;background:var(--v);color:#fff;border-radius:22px;padding:0 16px;font-weight:650}
+.more{display:block;margin:16px auto;padding:12px 22px;background:#fff;border:1px solid #b7d7ba;color:var(--v);border-radius:12px;font-weight:750;box-shadow:0 3px 12px rgba(26,66,31,.05)}#vide{padding:38px;text-align:center;color:#849087}
+.mic{position:fixed;bottom:86px;right:max(18px,calc((100vw - 900px)/2));width:52px;height:52px;border-radius:50%;border:0;background:var(--v);color:#fff;font-size:21px;box-shadow:0 5px 16px rgba(0,0,0,.2);z-index:60}.mic:hover{background:var(--v-dark);transform:translateY(-1px)}
+#vue{position:fixed;inset:0;background:rgba(0,0,0,.95);display:flex;align-items:center;justify-content:center;z-index:3000}#vue img{max-width:96vw;max-height:90vh;border-radius:10px}
+.bn{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.97);backdrop-filter:blur(12px);display:flex;padding:8px max(0px,calc((100vw - 620px)/2)) max(9px,env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:1000;box-shadow:0 -3px 16px rgba(25,60,29,.06)}
+.ni{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#778078;font-size:11px;font-weight:600;padding:3px 0}.ni.on{color:var(--v)}.ni svg{width:25px;height:25px}
+button:focus-visible,a:focus-visible{outline:3px solid #8fc494;outline-offset:2px}
+@media(min-width:700px){body{padding-bottom:110px}.chips{border-radius:0 0 14px 14px}.box{margin-top:16px}.mic{bottom:100px}}
+@media(max-width:520px){.shell{width:100%}.top{padding:9px 12px;gap:9px}.brand{min-width:0;gap:7px}.brand img{width:40px;height:40px}.brandcopy h1{font-size:16px}.brandcopy span{display:none}.top input{padding:10px 12px;font-size:13px}.chips{padding:9px 12px}.box{border-radius:0;margin:9px 0;padding:13px 12px}.post{border-radius:0;margin:9px 0}.tools{gap:6px}.tools select,.tools button{padding:9px 10px}.tools .pub{min-width:88px}.ph{padding:12px 12px 0}.txt{padding:9px 12px 12px}.st{padding:9px 12px}.ac button{font-size:12px;padding:10px 3px}.cb{padding:10px 12px}.mic{right:14px;bottom:82px;width:48px;height:48px}}
+
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand"><img src="data:image/webp;base64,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" alt="Logo Farmchain"><div class="brandcopy"><h1>FARMCHAIN</h1><span>La communauté agricole</span></div></div>
+  <input id="rech" type="search" placeholder="Rechercher dans le fil…" aria-label="Rechercher dans le fil">
+</div>
+<main class="shell">
+<div class="chips" id="chips"></div>
+
+<div class="box">
+  <div class="row"><div class="av" id="moi">?</div><textarea id="txt" maxlength="2000" rows="2" placeholder="Quoi de neuf dans tes champs ?"></textarea></div>
+  <div id="prev" hidden><img id="pimg" alt="Aperçu de la photo"><button type="button" id="rm" aria-label="Retirer la photo">✕</button></div>
+  <div class="tools">
+    <select id="canal" aria-label="Choisir un sujet"></select>
+    <button type="button" id="bphoto">📷 Photo</button>
+    <button type="button" class="pub" id="pub">Publier</button>
+    <input type="file" id="fphoto" accept="image/*" hidden>
+  </div>
+</div>
+
+<div id="feed"></div>
+<div id="vide" hidden>Aucune publication pour le moment.<br>Sois le premier à partager !</div>
+<button type="button" class="more" id="plus" hidden>Voir plus de publications</button>
+</main>
+<button type="button" class="mic" aria-label="Commande vocale" onclick="location.href='micro.html'">🎤</button>
+
+<nav class="bn">
+<a href="index.html" class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Accueil</span></a>
+<a href="communautes.html" class="ni on"><svg viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="18" cy="10" r="2"/><path d="M16 20a4 4 0 0 1 5 0"/></svg><span>Communauté</span></a>
+<a href="deposer.html" class="ni"><svg viewBox="0 0 24 24" fill="#333"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8" stroke="white" stroke-width="2" stroke-linecap="round"/></svg><span>Vendre</span></a>
+<a href="profil.html" class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><span>Profil</span></a>
+</nav>
+
+<script type="module">
+import * as FB from './firebase.js';
+const { auth, db, collection, addDoc, deleteDoc, updateDoc, doc, query, orderBy, limit, onSnapshot, serverTimestamp, arrayUnion, arrayRemove, increment, onAuthStateChanged, updateProfile } = FB;
+
+const $ = id => document.getElementById(id);
+const CANAUX = [['all','🌍 Tous'],['demande','📣 Demandes'],['mais','🌽 Maïs'],['mara','🌱 Maraîchage'],['elev','🚜 Élevage'],['prix','💰 Prix du marché'],['aide','🤝 Entraide']];
+const LABEL = Object.fromEntries(CANAUX);
+const PAGE = 20;
+let moi = null, nom = '', limite = PAGE, unsub = null, unsubDemandes = null, canal = 'all', photo = '';
+let nbPosts = 0, nbDemandes = 0;
+const cartes = new Map();
+
+/* ---------- Helpers : tout le texte passe par textContent (aucun innerHTML) ---------- */
+function el(tag, cls, txt) { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
+function btn(cls, txt, fn, label) { const b = el('button', cls, txt); b.type = 'button'; if (label) b.setAttribute('aria-label', label); b.addEventListener('click', fn); return b; }
+const imgOk = s => typeof s === 'string' && s.length < 800000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s);
+function temps(ts) {
+  const t = ts && ts.toMillis ? ts.toMillis() : null;
+  if (!t) return "À l'instant";
+  const m = Math.floor((Date.now() - t) / 60000);
+  if (m < 1) return "À l'instant";
+  if (m < 60) return `Il y a ${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `Il y a ${h} h`;
+  const j = Math.floor(h / 24);
+  return j < 7 ? `Il y a ${j} j` : new Date(t).toLocaleDateString('fr-FR');
+}
+
+/* ---------- Photo : redimensionnée et compressée avant envoi (limite Firestore 1 Mo) ---------- */
+function compresser(file) {
+  return new Promise((ok, ko) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(u);
+      for (const [max, q] of [[900, .6], [700, .5], [500, .5]]) {
+        const r = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const d = c.toDataURL('image/jpeg', q);
+        if (d.length < 650000) return ok(d);
+      }
+      ko(new Error('Photo trop lourde'));
+    };
+    img.onerror = () => ko(new Error('Image illisible'));
+    img.src = u;
+  });
+}
+function retirer() { photo = ''; $('fphoto').value = ''; $('prev').hidden = true; }
+$('bphoto').addEventListener('click', () => $('fphoto').click());
+$('rm').addEventListener('click', retirer);
+$('fphoto').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { photo = await compresser(f); $('pimg').src = photo; $('prev').hidden = false; }
+  catch (err) { alert('Photo impossible : ' + err.message); retirer(); }
+});
+
+/* ---------- Publier ---------- */
+$('pub').addEventListener('click', async () => {
+  const t = $('txt').value.trim();
+  if (!moi) return alert('Connecte-toi pour publier.');
+  if (!t && !photo) return alert('Écris quelque chose ou ajoute une photo.');
+  $('pub').disabled = true;
+  try {
+    await addDoc(collection(db, 'postsCommu'), { uid: moi.uid, auteur: nom, contenu: t, image: photo, groupe: $('canal').value, date: serverTimestamp(), likedBy: [], nbComments: 0 });
+    $('txt').value = ''; retirer();
+  } catch (e) { alert('Publication impossible : ' + e.message); }
+  $('pub').disabled = false;
+});
+
+/* ---------- Cartes du fil ---------- */
+function partager(p) {
+  const txt = `🔥 FARMCHAIN - ${p.auteur}: ${(p.contenu || '').slice(0, 200)}`;
+  const url = location.origin + '/communautes.html';
+  if (navigator.share) navigator.share({ text: txt, url }).catch(() => {});
+  else window.open('https://wa.me/?text=' + encodeURIComponent(txt + '\n' + url), '_blank', 'noopener');
+}
+function creerCarte(id, p) {
+  const c = el('article', 'post');
+  c.dataset.id = id; c.dataset.groupe = p.groupe || '';
+  c.dataset.txt = ((p.auteur || '') + ' ' + (p.contenu || '')).toLowerCase();
+  const ref = doc(db, 'postsCommu', id);
+
+  const h = el('div', 'ph'), w = el('div', 'pw');
+  c._t = el('div', 'sub');
+  w.append(el('b', null, p.auteur || 'Membre FARMCHAIN'), c._t);
+  h.append(el('div', 'av', (p.auteur || 'F')[0].toUpperCase()), w);
+  if (moi && p.uid === moi.uid) {
+    h.append(btn('act', '🗑', async () => { if (confirm('Supprimer cette publication ?')) deleteDoc(ref).catch(e => alert(e.message)); }, 'Supprimer'));
+  } else {
+    h.append(btn('act', '⚑', async () => {
+      if (!confirm('Signaler cette publication ?')) return;
+      try { await addDoc(collection(db, 'signalements'), { postId: id, uid: moi.uid, date: serverTimestamp() }); alert('Merci, signalement envoyé.'); } catch (e) { alert(e.message); }
+    }, 'Signaler'));
+  }
+  c.append(h, el('div', 'txt', p.contenu || ''));
+  if (imgOk(p.image)) {
+    const im = el('img', 'pimg'); im.src = p.image; im.alt = 'Photo de la publication'; im.loading = 'lazy';
+    im.addEventListener('click', () => { const v = el('div'); v.id = 'vue'; v.setAttribute('role','dialog'); v.setAttribute('aria-label','Agrandissement de la photo'); const i2 = el('img'); i2.src = p.image; i2.alt = 'Photo agrandie'; v.append(i2); v.addEventListener('click', () => v.remove()); const esc = e => { if(e.key === 'Escape'){ v.remove(); document.removeEventListener('keydown',esc); } }; document.addEventListener('keydown',esc); document.body.append(v); });
+    c.append(im);
+  }
+
+  c._nbl = el('span'); c._nbc = btn('', '', () => basculer(), 'Voir les commentaires');
+  const st = el('div', 'st'); st.append(c._nbl, c._nbc);
+  c._like = btn('', '', () => {
+    const aime = (c._p.likedBy || []).includes(moi.uid);
+    updateDoc(ref, { likedBy: aime ? arrayRemove(moi.uid) : arrayUnion(moi.uid) }).catch(e => alert(e.message));
+  });
+  const ac = el('div', 'ac');
+  ac.append(c._like, btn('', '💬 Commenter', () => basculer()), btn('', '↗️ Partager', () => partager(c._p)));
+  c.append(st, ac);
+
+  const cb = el('div', 'cb'); cb.hidden = true;
+  c._list = el('div');
+  const inp = el('input'); inp.maxLength = 500; inp.placeholder = 'Écrire un commentaire...'; inp.setAttribute('aria-label', 'Commentaire');
+  const envoyer = async () => {
+    const texte = inp.value.trim(); if (!texte) return;
+    inp.value = '';
+    try {
+      await addDoc(collection(db, 'postsCommu', id, 'commentaires'), { uid: moi.uid, auteur: nom, texte, date: serverTimestamp() });
+      await updateDoc(ref, { nbComments: increment(1) });
+    } catch (e) { alert(e.message); }
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') envoyer(); });
+  const cf = el('div', 'cf'); cf.append(inp, btn('', 'Envoyer', envoyer));
+  cb.append(c._list, cf); c.append(cb);
+
+  function basculer() {
+    cb.hidden = !cb.hidden;
+    if (!cb.hidden && !c._unsub) {
+      c._unsub = onSnapshot(query(collection(db, 'postsCommu', id, 'commentaires'), orderBy('date', 'asc'), limit(50)), s => {
+        const rows = [];
+        s.forEach(d => { const x = d.data(), r = el('div', 'com'); r.append(el('b', null, (x.auteur || 'Membre') + ' '), el('span', null, x.texte || '')); rows.push(r); });
+        c._list.replaceChildren(...rows);
+      });
+    } else if (cb.hidden && c._unsub) { c._unsub(); c._unsub = null; }
+  }
+  return c;
+}
+function majCarte(c, p) {
+  c._p = p;
+  const l = p.likedBy || [], aime = moi && l.includes(moi.uid), n = p.nbComments || 0;
+  c._nbl.textContent = `👍 ${l.length}`;
+  c._nbc.textContent = `${n} commentaire${n > 1 ? 's' : ''}`;
+  c._like.textContent = aime ? '👍 Tu aimes' : "👍 J'aime";
+  c._like.classList.toggle('on', !!aime);
+  c._t.textContent = temps(p.date) + (LABEL[p.groupe] ? ' · ' + LABEL[p.groupe] : '');
+}
+
+
+/* ---------- Demandes publiées depuis Micro.html : collection Firestore "demandes" ---------- */
+function creerCarteDemande(id, p) {
+  const c = el('article', 'post');
+  const texte = p.texte || p.produit || p.nomProduit || p.description || '';
+  const auteur = p.nom || p.nomVendeur || 'Acheteur FARMCHAIN';
+  const ville = p.ville || 'Ville non précisée';
+  const pays = p.pays || 'Togo';
+  c.dataset.id = id;
+  c.dataset.groupe = 'demande';
+  c.dataset.txt = (auteur + ' ' + texte + ' ' + ville + ' ' + pays).toLowerCase();
+
+  const h = el('div', 'ph'), w = el('div', 'pw');
+  const dateLabel = p.createdAt ? new Date(Number(p.createdAt)).toLocaleString('fr-FR') : (p.date || 'Récemment');
+  w.append(el('b', null, auteur), el('div', 'sub', '📣 Demande · ' + dateLabel));
+  h.append(el('div', 'av', auteur[0].toUpperCase()), w);
+  c.append(h, el('div', 'txt', texte || 'Demande sans description.'));
+
+  const meta = el('div', 'st');
+  meta.append(el('span', null, '📍 ' + ville + ' · ' + pays), el('span', null, 'Demande Micro'));
+  c.append(meta);
+
+  const actions = el('div', 'ac');
+  const tel = String(p.tel || p.telephone || p.numeroVendeur || '').replace(/\D/g, '');
+  if (tel) {
+    const numeroWhatsApp = tel.startsWith('228') ? tel : (tel.length === 8 ? '228' + tel : tel);
+    const lien = el('a', null, '📱 Contacter sur WhatsApp');
+    lien.href = 'https://wa.me/' + numeroWhatsApp;
+    lien.target = '_blank';
+    lien.rel = 'noopener noreferrer';
+    lien.style.cssText = 'flex:1;text-align:center;text-decoration:none;padding:11px 6px;border-radius:9px;font-weight:650;font-size:13px;color:var(--v);background:#f1f6f1';
+    actions.append(lien);
+  }
+  actions.append(btn('', '↗️ Partager', () => partager({ auteur, contenu: texte })));
+  c.append(actions);
+  return c;
+}
+
+function actualiserVide() {
+  $('vide').hidden = (nbPosts + nbDemandes) > 0;
+  if (nbPosts + nbDemandes === 0) $('vide').textContent = 'Aucune publication pour le moment. Sois le premier à partager !';
+}
+
+function ecouterDemandes() {
+  if (unsubDemandes) unsubDemandes();
+  unsubDemandes = onSnapshot(collection(db, 'demandes'), snap => {
+    const feed = $('feed');
+    const presentes = new Set();
+    const docs = snap.docs.slice().sort((a, b) => Number(a.data().createdAt || 0) - Number(b.data().createdAt || 0));
+    docs.forEach(d => {
+      const id = 'demande-' + d.id;
+      presentes.add(id);
+      const p = d.data();
+      let c = cartes.get(id);
+      if (!c) {
+        c = creerCarteDemande(id, p);
+        cartes.set(id, c);
+        feed.insertBefore(c, feed.firstChild);
+      } else {
+        const nouveau = creerCarteDemande(id, p);
+        c.replaceWith(nouveau);
+        cartes.set(id, nouveau);
+        c = nouveau;
+      }
+    });
+    for (const [id, c] of cartes) {
+      if (id.startsWith('demande-') && !presentes.has(id)) { c.remove(); cartes.delete(id); }
+    }
+    nbDemandes = snap.size;
+    actualiserVide();
+    filtrer();
+  }, err => {
+    console.error('Lecture des demandes Micro impossible :', err);
+  });
+}
+
+/* ---------- Fil en direct : mise à jour carte par carte (les commentaires ouverts ne se ferment pas) ---------- */
+function filtrer() {
+  const q = $('rech').value.trim().toLowerCase();
+  cartes.forEach(c => { c.hidden = !((canal === 'all' || c.dataset.groupe === canal) && (!q || c.dataset.txt.includes(q))); });
+}
+function ecouter() {
+  if (unsub) unsub();
+  unsub = onSnapshot(query(collection(db, 'postsCommu'), orderBy('date', 'desc'), limit(limite)), snap => {
+    const feed = $('feed');
+    snap.docChanges().forEach(ch => {
+      const id = ch.doc.id, p = ch.doc.data();
+      let c = cartes.get(id);
+      if (ch.type === 'removed') { if (c) { if (c._unsub) c._unsub(); c.remove(); cartes.delete(id); } return; }
+      if (!c) { c = creerCarte(id, p); cartes.set(id, c); const posts = Array.from(feed.children).filter(x => !(x.dataset.id || '').startsWith('demande-')); feed.insertBefore(c, posts[ch.newIndex] || null); }
+      else if (ch.type === 'modified' && ch.oldIndex !== ch.newIndex) { c.remove(); const posts = Array.from(feed.children).filter(x => !(x.dataset.id || '').startsWith('demande-')); feed.insertBefore(c, posts[ch.newIndex] || null); }
+      majCarte(c, p);
+    });
+    nbPosts = snap.size;
+    actualiserVide();
+    $('plus').hidden = snap.size < limite;
+    filtrer();
+  }, err => { console.error(err); if (nbDemandes === 0) { $('vide').hidden = false; $('vide').textContent = 'Impossible de charger le fil. Réessaie dans un instant.'; } });
+}
+$('plus').addEventListener('click', () => { limite += PAGE; ecouter(); });
+$('rech').addEventListener('input', filtrer);
+
+/* ---------- Sujets ---------- */
+CANAUX.forEach(([k, l]) => {
+  const b = btn('chip' + (k === 'all' ? ' on' : ''), l, () => { canal = k; document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); filtrer(); });
+  $('chips').append(b);
+  if (k !== 'all' && k !== 'demande') { const o = el('option', null, l); o.value = k; $('canal').append(o); }
+});
+
+/* ---------- Connexion obligatoire ---------- */
+onAuthStateChanged(auth, async u => {
+  if (!u) { location.href = 'login.html'; return; }
+  moi = u;
+  nom = (u.displayName || '').trim();
+  if (!nom) {
+    nom = (prompt("Choisis le nom affiché sur tes publications (pas ton email) :") || '').trim().slice(0, 40) || 'Membre FARMCHAIN';
+    try { await updateProfile(u, { displayName: nom }); } catch (e) {}
+  }
+  $('moi').textContent = nom[0].toUpperCase();
+  if (!unsub) ecouter();
+  if (!unsubDemandes) ecouterDemandes();
+});
+</script>
+<script type="module" src="trad-global.js"></script>
+</body>
+</html>
