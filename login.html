@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Connexion - FARMCHAIN</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
 :root{--vert:#2E7D32}
 body{font-family:'Segoe UI',Arial;background:var(--vert);margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:15px}
@@ -28,118 +31,40 @@ body{font-family:'Segoe UI',Arial;background:var(--vert);margin:0;display:flex;a
 <div class="link">Pas de compte ? <a href="signup.html">S'inscrire</a></div>
 <div class="link"><a href="index.html">← Retour Accueil</a></div>
 </div>
-
-<!-- ✅ SCRIPT NORMAL BOSS - LE BOUTON MARCHE TOUJOURS BOSS -->
 <script>
 function showMsg(t){ document.getElementById('msg').innerText = t; }
 function loginLocal(email, mdp){
   var utilisateurs = JSON.parse(localStorage.getItem('utilisateurs') || '[]');
   var user = utilisateurs.find(function(u){ return u.email && u.email.toLowerCase() === email && (u.mdp === mdp || u.password === mdp); });
-  if(!user){
-    user = utilisateurs.find(function(u){ return (u.numero === email || u.telephone === email) && (u.mdp === mdp || u.password === mdp); });
-  }
   return user || null;
 }
-function seConnecter(){
+async function seConnecter(){
   var email = document.getElementById('email').value.toLowerCase().trim();
   var mdp = document.getElementById('mdp').value.trim();
   if(!email || !mdp){ alert("Remplis email + mot de passe Boss!"); return; }
   var btn = document.getElementById('btnLogin');
-  btn.disabled = true;
-  btn.innerText = "Connexion Boss... ⏳";
+  btn.disabled = true; btn.innerText = "Connexion Boss... ⏳";
   showMsg("Connexion Boss...");
-
-  // Si Firebase est prêt Boss, on utilise Firebase Boss
-  if(window.__firebaseLogin){
-    window.__firebaseLogin(email, mdp);
-    return;
-  }
-
-  // Sinon Boss, on attend 1 sec Boss pour que Firebase se charge Boss, sinon local Boss
-  setTimeout(function(){
-    if(window.__firebaseLogin){
-      window.__firebaseLogin(email, mdp);
-      return;
-    }
-    // Fallback LOCAL Boss - le bouton marche quand même Boss!
-    var local = loginLocal(email, mdp);
-    if(local){
-      showMsg("⚠️ Firebase indisponible Boss, connexion locale Boss...");
-      localStorage.setItem('utilisateurConnecte', JSON.stringify(local));
-      setTimeout(function(){ window.location.href = "index.html"; }, 600);
-    } else {
-      showMsg("⚠️ Email ou mot de passe incorrect Boss!");
-      alert("⚠️ Email ou mot de passe incorrect Boss! Vérifie: " + email);
-      btn.disabled = false;
-      btn.innerText = "Se connecter";
-    }
-  }, 800);
-}
-function recuperer(){
-  var email = document.getElementById('email').value.toLowerCase().trim();
-  if(!email) return alert("Tape ton email d'abord Boss!");
-  var users = JSON.parse(localStorage.getItem('utilisateurs')||'[]');
-  var u = users.find(function(x){ return x.email && x.email.toLowerCase()===email; });
-  if(!u) return alert("Aucun compte avec "+email);
-  alert("Boss ton mot de passe est: "+(u.mdp||u.password));
-}
-</script>
-
-<!-- ✅ FIREBASE BOSS - SEULEMENT EN BONUS BOSS -->
-<script type="module">
-import { auth, signInWithEmailAndPassword, createUserWithEmailAndPassword } from './firebase.js';
-
-window.__firebaseLogin = async function(email, mdp){
-  var btn = document.getElementById('btnLogin');
   try{
-    var cred = await signInWithEmailAndPassword(auth, email, mdp);
+    var cred = await firebase.auth().signInWithEmailAndPassword(email, mdp);
     var fbUser = cred.user;
+    var finalUser = { id: fbUser.uid, uid: fbUser.uid, email: email, nom: email.split('@')[0], ville: 'Lomé', pays: 'Togo', photo: '', numero: '' };
+    try{
+      var docSnap = await firebase.firestore().collection("utilisateurs").doc(fbUser.uid).get();
+      if(docSnap.exists){ var d = docSnap.data(); finalUser.nom = d.nom || finalUser.nom; finalUser.ville = d.ville || finalUser.ville; finalUser.pays = d.pays || finalUser.pays; finalUser.photo = d.photo || ''; finalUser.numero = d.numero || d.telephone || ''; }
+    }catch(e){ console.log("Firestore users erreur Boss", e); }
     var local = loginLocal(email, mdp);
-    var finalUser = {
-      id: fbUser.uid, uid: fbUser.uid,
-      nom: local ? (local.nom || local.name || email.split('@')[0]) : email.split('@')[0],
-      name: local ? (local.nom || local.name || email.split('@')[0]) : email.split('@')[0],
-      email: email,
-      ville: local ? (local.ville || 'Lomé') : 'Lomé',
-      pays: local ? (local.pays || 'Togo') : 'Togo',
-      photo: local ? (local.photo || '') : '',
-      numero: local ? (local.numero || local.telephone || '') : ''
-    };
+    if(local){ finalUser.nom = local.nom || finalUser.nom; finalUser.ville = local.ville || finalUser.ville; finalUser.pays = local.pays || finalUser.pays; finalUser.photo = local.photo || finalUser.photo; finalUser.numero = local.numero || local.telephone || finalUser.numero; }
     localStorage.setItem('utilisateurConnecte', JSON.stringify(finalUser));
     var utilisateurs = JSON.parse(localStorage.getItem('utilisateurs') || '[]');
     var idx = utilisateurs.findIndex(function(u){ return u.email && u.email.toLowerCase() === email; });
     if(idx >= 0){ utilisateurs[idx] = Object.assign({}, utilisateurs[idx], finalUser, {mdp: mdp, password: mdp}); }
     else { utilisateurs.push(Object.assign({}, finalUser, {mdp: mdp, password: mdp})); }
     localStorage.setItem('utilisateurs', JSON.stringify(utilisateurs));
-    window.location.href = "index.html";
+    showMsg("✅ Connecté Boss! Bienvenue Boss " + finalUser.nom + "!");
+    setTimeout(function(){ window.location.href = "index.html"; }, 500);
   }catch(e){
     console.log("Firebase login erreur Boss", e.code);
-    if(e.code === 'auth/user-not-found' || e.code === 'auth/invalid-credential'){
-      var local2 = loginLocal(email, mdp);
-      if(local2){
-        try{
-          var cred2 = await createUserWithEmailAndPassword(auth, email, mdp);
-          var fbUser2 = cred2.user;
-          var finalUser2 = {
-            id: fbUser2.uid, uid: fbUser2.uid,
-            nom: local2.nom || local2.name || email.split('@')[0],
-            name: local2.nom || local2.name || email.split('@')[0],
-            email: email,
-            ville: local2.ville || 'Lomé', pays: local2.pays || 'Togo',
-            photo: local2.photo || '', numero: local2.numero || local2.telephone || ''
-          };
-          localStorage.setItem('utilisateurConnecte', JSON.stringify(finalUser2));
-          var utilisateurs2 = JSON.parse(localStorage.getItem('utilisateurs') || '[]');
-          var idx2 = utilisateurs2.findIndex(function(u){ return u.email && u.email.toLowerCase() === email; });
-          if(idx2 >= 0){ utilisateurs2[idx2] = Object.assign({}, utilisateurs2[idx2], finalUser2, {mdp: mdp, password: mdp}); }
-          localStorage.setItem('utilisateurs', JSON.stringify(utilisateurs2));
-          showMsg("✅ Compte Firebase créé Boss!");
-          setTimeout(function(){ window.location.href = "index.html"; }, 500);
-          return;
-        }catch(e2){ console.log("Création erreur Boss", e2); }
-      }
-    }
-    // Fallback local Boss
     var localOnly = loginLocal(email, mdp);
     if(localOnly){
       showMsg("⚠️ Firebase indisponible Boss, connexion locale Boss...");
@@ -147,13 +72,25 @@ window.__firebaseLogin = async function(email, mdp){
       setTimeout(function(){ window.location.href = "index.html"; }, 600);
       return;
     }
-    showMsg("⚠️ Email ou mot de passe incorrect Boss!");
-    alert("⚠️ Email ou mot de passe incorrect Boss! Vérifie: " + email);
-    btn.disabled = false;
-    btn.innerText = "Se connecter";
+    if(e.code === 'auth/invalid-credential' || e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password'){
+      showMsg("⚠️ Email ou mot de passe incorrect Boss!");
+      alert("⚠️ Email ou mot de passe incorrect Boss! Vérifie Boss: " + email);
+    } else if(e.code === 'auth/too-many-requests'){
+      showMsg("⚠️ Trop de tentatives Boss! Attends Boss 1 min Boss!");
+      alert("⚠️ Trop de tentatives Boss! Attends Boss 1 min Boss!");
+    } else {
+      showMsg("❌ Erreur Boss: " + e.message);
+      alert("❌ Erreur Boss: " + e.message);
+    }
+    btn.disabled = false; btn.innerText = "Se connecter";
   }
-};
+}
+document.addEventListener('DOMContentLoaded', function(){
+  try{
+    var firebaseConfig = { apiKey: "AIzaSyABZxbjq1HXEJq7PoKpXvUKBQFjrDZBJrQ", authDomain: "farmchain-tg.firebaseapp.com", databaseURL: "https://farmchain-tg-default-rtdb.europe-west1.firebasedatabase.app", projectId: "farmchain-tg", storageBucket: "farmchain-tg.firebasestorage.app", messagingSenderId: "602624234480", appId: "1:602624234480:web:536e4d61780d13bd630335" };
+    if(!firebase.apps.length){ firebase.initializeApp(firebaseConfig); }
+  }catch(e){ console.log(e); }
+});
 </script>
 </body>
-  </html>
-  
+</html>
