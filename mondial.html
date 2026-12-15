@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mondial - FARMCHAIN</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
 :root{--vert:#2E7D32;--gris:#F0F2F5}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -30,7 +33,6 @@ body{font-family:'Segoe UI',Inter,Arial;background:var(--gris);padding-bottom:80
 .badge-top{position:absolute;top:6px;left:6px;background:rgba(0,0,0,0.7);color:white;padding:3px 7px;border-radius:12px;font-size:10px;font-weight:bold}
 .carte-body{padding:8px}
 .prix{font-size:15px;font-weight:900;color:#111}
-.prix-devise{font-size:11px;color:#2E7D32;font-weight:bold}
 .nom{font-size:12px;color:#333;margin:3px 0;height:30px;overflow:hidden}
 .meta{font-size:11px;color:#666;display:flex;align-items:center;gap:4px}
 .verifie{color:#1976D2;font-size:10px;font-weight:bold}
@@ -47,7 +49,6 @@ body{font-family:'Segoe UI',Inter,Arial;background:var(--gris);padding-bottom:80
 <div class="tabs"><a href="index.html" class="tab">Produits</a><a href="producteurs.html" class="tab">Producteurs</a><a href="mondial.html" class="tab active">Mondial</a></div>
 <div class="search"><input id="q" placeholder="Rechercher mondial..."><button onclick="afficher()"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg></button></div>
 </div>
-
 <div class="filters">
 <div class="filtre active" onclick="filtrerContinent('all',this)">🌍 Tous</div>
 <div class="filtre" onclick="filtrerContinent('afrique',this)">🌍 Afrique</div>
@@ -55,14 +56,11 @@ body{font-family:'Segoe UI',Inter,Arial;background:var(--gris);padding-bottom:80
 <div class="filtre" onclick="filtrerContinent('amerique',this)">🌎 Amérique</div>
 <div class="filtre" onclick="filtrerContinent('asie',this)">🌏 Asie</div>
 </div>
-
 <div style="padding:0 15px;display:flex;justify-content:space-between;align-items:center">
-<div id="nb" style="font-size:13px;font-weight:800;color:#111">Chargement...</div>
+<div id="nb" style="font-size:13px;font-weight:800;color:#111">Chargement Boss... ⏳</div>
 <select id="devise" onchange="afficher()" style="border:1px solid #ddd;border-radius:8px;padding:5px 8px;font-size:12px;font-weight:bold"><option value="auto">💱 Auto</option><option value="FCFA">FCFA</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="NGN">NGN ₦</option></select>
 </div>
-
 <div class="grille" id="grille"></div>
-
 <div class="bottom-nav">
 <a href="index.html" class="nav-item"><svg viewBox="0 0 24 24" fill="#999"><path d="M12 2L2 12h3v10h6v-6h2v6h6V12h3L12 2z"/></svg><span>Accueil</span></a>
 <a href="index.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/><path d="M20 20l2 2"/></svg><span>Catégories</span></a>
@@ -70,55 +68,95 @@ body{font-family:'Segoe UI',Inter,Arial;background:var(--gris);padding-bottom:80
 <a href="profil.html" class="nav-item active"><svg viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2"><path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="3"/></svg><span>Mondial</span></a>
 <a href="profil.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><span>Profil</span></a>
 </div>
-
 <script>
-let continentActif='all';
-function getFlag(p){if(!p) return '🌍';p=p.toLowerCase();if(p.includes('togo')) return '🇹🇬';if(p.includes('nigeria')) return '🇳🇬';if(p.includes('ghana')) return '🇬🇭';if(p.includes('benin')) return '🇧🇯';if(p.includes('france')) return '🇫🇷';if(p.includes('usa')||p.includes('america')) return '🇺🇸';if(p.includes('chine')||p.includes('china')) return '🇨🇳';return '🌍';}
-function getContinent(pays){if(!pays) return 'afrique';p=pays.toLowerCase();if(['togo','nigeria','ghana','benin','mali','burkina','senegal','ivoire','cote'].some(x=>p.includes(x))) return 'afrique';if(['france','allemagne','espagne','italie','belgique'].some(x=>p.includes(x))) return 'europe';if(['usa','canada','bresil','mexique','america'].some(x=>p.includes(x))) return 'amerique';if(['chine','japon','inde','china','japan'].some(x=>p.includes(x))) return 'asie';return 'afrique';}
+var continentActif='all';
+var toutesAnnonces = [];
+function getFlag(p){
+  if(!p) return '🌍';
+  p=p.toLowerCase();
+  if(p.includes('togo')) return '🇹🇬';
+  if(p.includes('nigeria')) return '🇳🇬';
+  if(p.includes('ghana')) return '🇬🇭';
+  if(p.includes('benin')) return '🇧🇯';
+  if(p.includes('france')) return '🇫🇷';
+  if(p.includes('usa')||p.includes('america')) return '🇺🇸';
+  if(p.includes('chine')||p.includes('china')) return '🇨🇳';
+  return '🌍';
+}
+function getContinent(pays){
+  if(!pays) return 'afrique';
+  var p=pays.toLowerCase();
+  if(['togo','nigeria','ghana','benin','mali','burkina','senegal','ivoire','cote'].some(function(x){return p.includes(x)})) return 'afrique';
+  if(['france','allemagne','espagne','italie','belgique'].some(function(x){return p.includes(x)})) return 'europe';
+  if(['usa','canada','bresil','mexique','america'].some(function(x){return p.includes(x)})) return 'amerique';
+  if(['chine','japon','inde','china','japan'].some(function(x){return p.includes(x)})) return 'asie';
+  return 'afrique';
+}
 function convertirPrix(prixFCFA, devise){
- let auto = localStorage.getItem('pays')||'Togo';
- if(devise==='auto'){ if(auto.toLowerCase().includes('nigeria')) devise='NGN'; else if(['france','belgique'].some(x=>auto.toLowerCase().includes(x))) devise='EUR'; else if(['usa','canada'].some(x=>auto.toLowerCase().includes(x))) devise='USD'; else devise='FCFA'; }
- if(devise==='USD') return `$${(prixFCFA/650).toFixed(2)} USD`;
- if(devise==='EUR') return `€${(prixFCFA/655).toFixed(2)} EUR`;
- if(devise==='NGN') return `₦${(prixFCFA*0.8).toFixed(0)} NGN`;
- return `${parseInt(prixFCFA).toLocaleString()} FCFA`;
+  var auto = 'Togo';
+  try{ var u = JSON.parse(localStorage.getItem('utilisateurConnecte')||'null'); if(u && u.pays) auto = u.pays; }catch(e){}
+  if(devise==='auto'){
+    if(auto.toLowerCase().includes('nigeria')) devise='NGN';
+    else if(['france','belgique'].some(function(x){return auto.toLowerCase().includes(x)})) devise='EUR';
+    else if(['usa','canada'].some(function(x){return auto.toLowerCase().includes(x)})) devise='USD';
+    else devise='FCFA';
+  }
+  prixFCFA = Number(prixFCFA) || 0;
+  if(devise==='USD') return '$' + (prixFCFA/650).toFixed(2) + ' USD';
+  if(devise==='EUR') return '€' + (prixFCFA/655).toFixed(2) + ' EUR';
+  if(devise==='NGN') return '₦' + (prixFCFA*0.8).toFixed(0) + ' NGN';
+  return prixFCFA.toLocaleString() + ' FCFA';
 }
 function filtrerContinent(c, el){
- continentActif=c;
- document.querySelectorAll('.filtre').forEach(f=>f.classList.remove('active'));
- el.classList.add('active');
- afficher();
+  continentActif=c;
+  document.querySelectorAll('.filtre').forEach(function(f){ f.classList.remove('active'); });
+  el.classList.add('active');
+  afficher();
 }
 function afficher(){
- let annonces = JSON.parse(localStorage.getItem('mesAnnonces'))||[];
- let q = document.getElementById('q').value.toLowerCase();
- let devise = document.getElementById('devise').value;
- let filtres = annonces.filter(a=>{
-   let txt = (a.produit+' '+a.ville+' '+a.pays).toLowerCase();
-   if(!txt.includes(q)) return false;
-   if(continentActif!=='all' && getContinent(a.pays)!==continentActif) return false;
-   return true;
- });
- document.getElementById('nb').innerText = `${filtres.length} produits mondiaux`;
- let grille = document.getElementById('grille');
- if(filtres.length===0){ grille.innerHTML=`<div class="vide">Aucun produit mondial.<br>Sois le premier à exporter! 🌍</div>`; return; }
- grille.innerHTML = filtres.map(a=>{
-   let flag = getFlag(a.pays);
-   let prix = convertirPrix(a.prix, devise);
-   return `<a href="details.html?id=${a.id}" style="text-decoration:none;color:inherit"><div class="carte"><div class="carte-img" style="background-image:url('${a.photo}')"><div class="badge-top">${flag} ${a.pays}</div></div><div class="carte-body"><div class="prix">${prix}</div><div class="nom">${a.produit} ${a.quantite}</div><div class="meta">📍 ${a.ville} <span class="verifie">✅ Vérifié</span></div></div></div></a>`;
- }).join('');
+  var annonces = toutesAnnonces;
+  var q = document.getElementById('q').value.toLowerCase();
+  var devise = document.getElementById('devise').value;
+  var filtres = annonces.filter(function(a){
+    var txt = ((a.produit||a.nom||'')+' '+(a.ville||'')+' '+(a.pays||'')).toLowerCase();
+    if(!txt.includes(q)) return false;
+    if(continentActif!=='all' && getContinent(a.pays)!==continentActif) return false;
+    return true;
+  });
+  document.getElementById('nb').innerText = filtres.length + ' produits mondiaux';
+  var grille = document.getElementById('grille');
+  if(filtres.length===0){
+    grille.innerHTML='<div class="vide">Aucun produit mondial.<br>Sois le premier à exporter! 🌍</div>';
+    return;
+  }
+  grille.innerHTML = filtres.map(function(a){
+    var flag = getFlag(a.pays);
+    var prix = convertirPrix(a.prix, devise);
+    var idDoc = a.idDoc || a.id || '';
+    return '<a href="details.html?id=' + encodeURIComponent(idDoc) + '" style="text-decoration:none;color:inherit"><div class="carte"><div class="carte-img" style="background-image:url(\'' + (a.photo||'') + '\')"><div class="badge-top">' + flag + ' ' + (a.pays||'Togo') + '</div></div><div class="carte-body"><div class="prix">' + prix + '</div><div class="nom">' + (a.produit||a.nom||'') + ' ' + (a.quantite||'') + '</div><div class="meta">📍 ' + (a.ville||'Lomé') + ' <span class="verifie">✅ Vérifié</span></div></div></div></a>';
+  }).join('');
 }
 document.getElementById('q').addEventListener('input', afficher);
-afficher();
-// SWIPE MONDIAL BOSS
-const pagesSwipe = ["index.html", "producteurs.html", "mondial.html"];
-let startX = 0;
-document.addEventListener('touchstart', e => startX = e.touches[0].clientX, {passive:true});
-document.addEventListener('touchend', e => {
-  let diff = e.changedTouches[0].clientX - startX;
+document.addEventListener('DOMContentLoaded', function(){
+  try{
+    var firebaseConfig = { apiKey: "AIzaSyABZxbjq1HXEJq7PoKpXvUKBQFjrDZBJrQ", authDomain: "farmchain-tg.firebaseapp.com", databaseURL: "https://farmchain-tg-default-rtdb.europe-west1.firebasedatabase.app", projectId: "farmchain-tg", storageBucket: "farmchain-tg.firebasestorage.app", messagingSenderId: "602624234480", appId: "1:602624234480:web:536e4d61780d13bd630335" };
+    if(!firebase.apps.length){ firebase.initializeApp(firebaseConfig); }
+    firebase.firestore().collection("produits").onSnapshot(function(snap){
+      toutesAnnonces = [];
+      snap.forEach(function(d){ var data=d.data(); data.idDoc=d.id; toutesAnnonces.push(data); });
+      afficher();
+    }, function(err){ document.getElementById('nb').innerText = 'Erreur Boss: '+err.message; });
+  }catch(e){ document.getElementById('nb').innerText = 'Erreur init Boss: '+e.message; }
+});
+var pagesSwipe = ["index.html", "producteurs.html", "mondial.html"];
+var startX = 0;
+document.addEventListener('touchstart', function(e){ startX = e.touches[0].clientX; }, {passive:true});
+document.addEventListener('touchend', function(e){
+  var diff = e.changedTouches[0].clientX - startX;
   if(Math.abs(diff) < 80) return;
-  let current = window.location.pathname.split('/').pop() || "mondial.html";
-  let i = pagesSwipe.indexOf(current); if(i===-1) i=2;
+  var current = window.location.pathname.split('/').pop() || "mondial.html";
+  var i = pagesSwipe.indexOf(current);
+  if(i===-1) i=2;
   if(diff < 0 && i < 2) location.href = pagesSwipe[i+1];
   if(diff > 0 && i > 0) location.href = pagesSwipe[i-1];
 });
