@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<script src="admin-auth.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>Admin FARMCHAIN</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
 :root{--vert:#2E7D32;--rouge:#D32F2F;--bleu:#1976D2;--orange:#FF9800}
 body{font-family:'Segoe UI',Arial;background:#F0F2F5;margin:0;padding:20px}
@@ -23,129 +25,90 @@ body{font-family:'Segoe UI',Arial;background:#F0F2F5;margin:0;padding:20px}
 </style>
 </head>
 <body>
-
 <div class="header">
-  <h1>🔒 PANEL ADMIN FARMCHAIN</h1>
-  <p>Contrôle total de la plateforme</p>
-  <button onclick="window.location.href='index.html'" style="background:white;color:var(--vert);border:none;padding:8px 15px;border-radius:6px;margin-top:10px">← Retour Accueil</button>
+<h1>🔒 PANEL ADMIN FARMCHAIN</h1>
+<p>Contrôle total de la plateforme</p>
+<button onclick="window.location.href='index.html'" style="background:white;color:var(--vert);border:none;padding:8px 15px;border-radius:6px;margin-top:10px">← Retour Accueil</button>
 </div>
-
-<!-- STATISTIQUES -->
 <div class="section-titre">📊 Statistiques</div>
-<div id="stats"></div>
-
-<!-- ANNONCES -->
+<div id="stats">Chargement Boss... ⏳</div>
 <div class="section-titre">📦 Gestion des Annonces</div>
-<div id="listeAnnonces"></div>
-
-<!-- UTILISATEURS -->
+<div id="listeAnnonces">Chargement Boss... ⏳</div>
 <div class="section-titre">👨‍🌾 Gestion des Vendeurs</div>
-<div id="listeUsers"></div>
-
+<div id="listeUsers">Chargement Boss... ⏳</div>
 <script>
-let annonces = JSON.parse(localStorage.getItem('mesAnnonces')) || [];
-let users = JSON.parse(localStorage.getItem('utilisateurs')) || [];
-
-// CORRECTION: Si pas d'id, on en crée un
-annonces.forEach((a, i) => { if(!a.id) a.id = Date.now() + i });
-users.forEach((u, i) => { if(!u.id) u.id = 'user_' + Date.now() + i });
-localStorage.setItem('mesAnnonces', JSON.stringify(annonces));
-localStorage.setItem('utilisateurs', JSON.stringify(users));
-
-// 1. AFFICHER STATS
+var UID_BOSS = "HaiEvM9Zohf6hSKb31N2nnVFRon2";
+var CODE_BOSS = "70139555";
+var annonces = [];
+var users = [];
 function afficherStats(){
-  let totalPartages = 0;
-  annonces.forEach(a => {
-    let stats = JSON.parse(localStorage.getItem('stats_' + a.id)) || {vues:0, partages:0};
-    totalPartages += stats.partages;
-  });
-  
-  document.getElementById('stats').innerHTML = `
-    <div class="stat"><div class="stat-nb">${annonces.length}</div>Annonces</div>
-    <div class="stat"><div class="stat-nb">${users.length}</div>Utilisateurs</div>
-    <div class="stat"><div class="stat-nb">${users.filter(u=>u.verifie).length}</div>Vérifiés ✅</div>
-    <div class="stat"><div class="stat-nb">${totalPartages}</div>Partages</div>
-  `;
+  var totalPartages = 0;
+  annonces.forEach(function(a){ totalPartages += (a.partages || 0); });
+  document.getElementById('stats').innerHTML =
+    '<div class="stat"><div class="stat-nb">'+annonces.length+'</div>Annonces</div>' +
+    '<div class="stat"><div class="stat-nb">'+users.length+'</div>Utilisateurs</div>' +
+    '<div class="stat"><div class="stat-nb">'+users.filter(function(u){ return u.verifie || u.verified; }).length+'</div>Vérifiés ✅</div>' +
+    '<div class="stat"><div class="stat-nb">'+totalPartages+'</div>Partages</div>';
 }
-
-// 2. AFFICHER TOUTES LES ANNONCES
 function afficherAnnonces(){
-  if(annonces.length === 0){
-    document.getElementById('listeAnnonces').innerHTML = `<div class="vide">Aucune annonce pour le moment</div>`;
-    return;
-  }
-  
-  document.getElementById('listeAnnonces').innerHTML = annonces.map(a => `
-    <div class="card">
-      <div style="display:flex;gap:10px">
-        <div style="width:80px;height:80px;border-radius:8px;background-image:url('${a.photo}');background-size:cover"></div>
-        <div style="flex:1">
-          <b>${a.produit}</b> - ${parseInt(a.prix).toLocaleString()} FCFA<br>
-          <small>Vendeur: ${a.nomVendeur} | 📍 ${a.ville}, ${a.pays}</small><br>
-          <small>ID: ${a.id}</small>
-        </div>
-      </div>
-      <div style="margin-top:10px">
-        <button class="btn btn-blue" onclick="voirAnnonce(${a.id})">👁️ Voir</button>
-        <button class="btn btn-red" onclick="supprimerAnnonce(${a.id})">🗑️ Supprimer</button>
-      </div>
-    </div>
-  `).join('');
+  if(annonces.length === 0){ document.getElementById('listeAnnonces').innerHTML = '<div class="vide">Aucune annonce pour le moment</div>'; return; }
+  document.getElementById('listeAnnonces').innerHTML = annonces.map(function(a){
+    var idDoc = a.idDoc || a.id;
+    return '<div class="card"><div style="display:flex;gap:10px"><div style="width:80px;height:80px;border-radius:8px;background-image:url(\''+(a.photo||'')+'\');background-size:cover"></div><div style="flex:1"><b>'+(a.produit||a.nom||'')+'</b> - '+(Number(a.prix||0)).toLocaleString()+' FCFA<br><small>Vendeur: '+(a.nomVendeur||a.nom||'')+' | 📍 '+(a.ville||'')+', '+(a.pays||'')+'</small><br><small>ID: '+idDoc+'</small></div></div><div style="margin-top:10px"><button class="btn btn-blue" onclick="voirAnnonce(\''+idDoc+'\')">👁️ Voir</button><button class="btn btn-red" onclick="supprimerAnnonce(\''+idDoc+'\')">🗑️ Supprimer</button></div></div>';
+  }).join('');
 }
-
-// 3. AFFICHER USERS
 function afficherUsers(){
-  if(users.length === 0){
-    document.getElementById('listeUsers').innerHTML = `<div class="vide">Aucun utilisateur</div>`;
-    return;
+  if(users.length === 0){ document.getElementById('listeUsers').innerHTML = '<div class="vide">Aucun utilisateur</div>'; return; }
+  document.getElementById('listeUsers').innerHTML = users.map(function(u){
+    var idDoc = u.idDoc || u.uid || u.id;
+    var estVerifie = u.verifie || u.verified;
+    return '<div class="card"><b>'+(u.nom||'')+' '+(estVerifie ? '✅' : '')+'</b><br><small>'+(u.email||'')+' | '+(u.telephone||u.numero||'')+'</small><br><small>ID: '+idDoc+'</small><div style="margin-top:10px">'+(!estVerifie ? '<button class="btn btn-green" onclick="verifierUser(\''+idDoc+'\')">✅ Vérifier</button>' : '')+'<button class="btn btn-red" onclick="bannirUser(\''+idDoc+'\',\''+(u.nom||'').replace(/\'/g,"")+'\')">🚫 Bannir</button></div></div>';
+  }).join('');
+}
+async function supprimerAnnonce(idDoc){
+  if(!confirm("⚠️ Supprimer définitivement cette annonce Boss ?")) return;
+  try{
+    await firebase.firestore().collection("produits").doc(idDoc).delete();
+    alert("✅ Annonce supprimée Boss pour tout le monde Boss!");
+  }catch(e){ alert("❌ Erreur Boss: "+e.message); }
+}
+async function verifierUser(idDoc){
+  try{
+    await firebase.firestore().collection("utilisateurs").doc(idDoc).update({ verifie: true, verified: true });
+    alert("✅ Vendeur vérifié Boss!");
+  }catch(e){ alert("❌ Erreur Boss: "+e.message); }
+}
+async function bannirUser(idDoc, nom){
+  if(!confirm("Bannir "+nom+" Boss ? Il ne pourra plus se connecter Boss!")) return;
+  try{
+    await firebase.firestore().collection("utilisateurs").doc(idDoc).update({ banni: true, banned: true });
+    alert("🚫 Utilisateur banni Boss!");
+  }catch(e){ alert("❌ Erreur Boss: "+e.message); }
+}
+function voirAnnonce(idDoc){ window.open('details.html?id='+encodeURIComponent(idDoc), '_blank'); }
+document.addEventListener('DOMContentLoaded', function(){
+  try{
+    var firebaseConfig = { apiKey: "AIzaSyABZxbjq1HXEJq7PoKpXvUKBQFjrDZBJrQ", authDomain: "farmchain-tg.firebaseapp.com", databaseURL: "https://farmchain-tg-default-rtdb.europe-west1.firebasedatabase.app", projectId: "farmchain-tg", storageBucket: "farmchain-tg.firebasestorage.app", messagingSenderId: "602624234480", appId: "1:602624234480:web:536e4d61780d13bd630335" };
+    if(!firebase.apps.length){ firebase.initializeApp(firebaseConfig); }
+  }catch(e){}
+  var u = null; try{ u = JSON.parse(localStorage.getItem('utilisateurConnecte')||'null'); }catch(e){}
+  var uid = u ? (u.uid || u.id || "") : "";
+  if(uid !== UID_BOSS && localStorage.getItem('adminiAuth') !== "ok"){
+    var code = prompt("🔐 CODE QG BOSS:");
+    if(code !== CODE_BOSS){ alert("❌ Code faux!"); window.location.href = "index.html"; return; }
+    localStorage.setItem('adminiAuth', "ok");
   }
-  
-  document.getElementById('listeUsers').innerHTML = users.map(u => `
-    <div class="card">
-      <b>${u.nom} ${u.verifie ? '✅' : ''}</b><br>
-      <small>${u.email} | ${u.telephone}</small><br>
-      <small>ID: ${u.id}</small>
-      <div style="margin-top:10px">
-        ${!u.verifie ? `<button class="btn btn-green" onclick="verifierUser('${u.id}')">✅ Vérifier</button>` : ''}
-        <button class="btn btn-red" onclick="bannirUser('${u.id}')">🚫 Bannir</button>
-      </div>
-    </div>
-  `).join('');
-}
-
-// ACTIONS CORRIGÉES
-function supprimerAnnonce(id){
-  if(!confirm("⚠️ Supprimer définitivement cette annonce ?")) return;
-  annonces = annonces.filter(a => a.id != id); // != au lieu de !==
-  localStorage.setItem('mesAnnonces', JSON.stringify(annonces));
-  alert("✅ Annonce supprimée");
-  location.reload(); // recharge pour maj
-}
-
-function verifierUser(id){
-  let index = users.findIndex(u => u.id == id);
-  if(index !== -1){
-    users[index].verifie = true;
-    localStorage.setItem('utilisateurs', JSON.stringify(users));
-    alert("✅ " + users[index].nom + " est maintenant vérifié");
-    location.reload();
-  }
-}
-
-function bannirUser(id){
-  if(!confirm("Bannir cet utilisateur ?")) return;
-  users = users.filter(u => u.id != id);
-  localStorage.setItem('utilisateurs', JSON.stringify(users));
-  alert("🚫 Utilisateur banni");
-  location.reload();
-}
-
-function voirAnnonce(id){window.open(`details.html?id=${id}`, '_blank')}
-
-// LANCEMENT
-afficherStats();
-afficherAnnonces();
-afficherUsers();
+  firebase.firestore().collection("produits").onSnapshot(function(snap){
+    annonces = [];
+    snap.forEach(function(d){ var data=d.data(); data.idDoc=d.id; annonces.push(data); });
+    afficherStats(); afficherAnnonces();
+  });
+  firebase.firestore().collection("utilisateurs").onSnapshot(function(snap){
+    users = [];
+    snap.forEach(function(d){ var data=d.data(); data.idDoc=d.id; users.push(data); });
+    afficherStats(); afficherUsers();
+  });
+});
 </script>
 </body>
 </html>
