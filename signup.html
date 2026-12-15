@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inscription - FARMCHAIN</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<style>
+:root{--vert:#2E7D32}
+body{font-family:'Segoe UI',Arial;background:var(--vert);margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:15px}
+.box{background:white;padding:25px;border-radius:15px;width:100%;max-width:400px}
+.logo{text-align:center;font-size:28px;font-weight:bold;color:var(--vert);margin-bottom:20px}
+.input{width:100%;padding:14px;margin:8px 0;border:2px solid #ddd;border-radius:8px;box-sizing:border-box;font-size:15px}
+.btn{background:var(--vert);color:white;padding:14px;border:none;border-radius:8px;width:100%;font-weight:bold;font-size:16px;margin-top:10px;cursor:pointer}
+.link{text-align:center;margin-top:15px;font-size:14px}
+.link a{color:var(--vert);font-weight:bold;text-decoration:none}
+.photo-upload{text-align:center;margin:15px 0}
+.avatar-preview{width:100px;height:100px;border-radius:50%;background:#ddd;margin:0 auto 10px;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:40px}
+.btn-photo{background:#eee;color:#333;padding:10px;border:none;border-radius:8px;width:100%;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="box">
+<div class="logo">🌽 FARMCHAIN</div>
+<h2 style="text-align:center">Créer un compte</h2>
+<div class="photo-upload">
+<div class="avatar-preview" id="avatarPreview">👤</div>
+<button type="button" class="btn-photo" onclick="document.getElementById('inputPhoto').click()">📷 Ajouter une photo</button>
+<input type="file" id="inputPhoto" accept="image/*" style="display:none" onchange="previewPhoto(event)">
+</div>
+<input class="input" type="text" id="nom" placeholder="Nom complet *">
+<input class="input" type="tel" id="tel" placeholder="Numéro WhatsApp * 22870139555">
+<input class="input" type="email" id="email" placeholder="Email *">
+<input class="input" type="password" id="mdp" placeholder="Mot de passe * 6 caractères minimum">
+<input class="input" type="text" id="ville" placeholder="Ville * Ex: Lomé">
+<input class="input" type="text" id="pays" placeholder="Pays * Ex: Togo" value="Togo">
+<button class="btn" id="btnInscrire" onclick="creerCompte()">S'inscrire</button>
+<div class="link">Déjà un compte? <a href="login.html">Se connecter</a></div>
+</div>
+<script>
+var photoData = '';
+function previewPhoto(event){
+  var file = event.target.files[0];
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e){
+    photoData = e.target.result;
+    document.getElementById('avatarPreview').style.backgroundImage = "url('" + photoData + "')";
+    document.getElementById('avatarPreview').innerText = '';
+  };
+  reader.readAsDataURL(file);
+}
+async function creerCompte(){
+  var nom = document.getElementById('nom').value.trim();
+  var tel = document.getElementById('tel').value.trim();
+  var email = document.getElementById('email').value.trim();
+  var mdp = document.getElementById('mdp').value;
+  var ville = document.getElementById('ville').value.trim();
+  var pays = document.getElementById('pays').value.trim();
+  if(!nom || !tel || !email || !mdp || !ville || !pays) return alert("⚠️ Remplis tous les champs Boss!");
+  if(mdp.length < 6) return alert("⚠️ Mot de passe Boss: 6 caractères minimum Boss! Tu as mis " + mdp.length + " Boss!");
+  document.getElementById('btnInscrire').innerText = 'Création Boss... ⏳';
+  document.getElementById('btnInscrire').disabled = true;
+  try{
+    var cred = await firebase.auth().createUserWithEmailAndPassword(email, mdp);
+    var uid = cred.user.uid;
+    var nouvelUtilisateur = {
+      id: uid, uid: uid, nom: nom, numero: tel, telephone: tel,
+      email: email, ville: ville, pays: pays, photo: photoData,
+      dateInscription: new Date().toLocaleDateString()
+    };
+    try{ await firebase.firestore().collection("utilisateurs").doc(uid).set(nouvelUtilisateur); }catch(e){ console.log("Firestore users erreur Boss", e); }
+    var utilisateurs = JSON.parse(localStorage.getItem('utilisateurs') || '[]');
+    utilisateurs = utilisateurs.filter(function(u){ return u.email !== email; });
+    utilisateurs.push(nouvelUtilisateur);
+    localStorage.setItem('utilisateurs', JSON.stringify(utilisateurs));
+    localStorage.setItem('utilisateurConnecte', JSON.stringify(nouvelUtilisateur));
+    alert("✅ Compte créé Boss! Bienvenue Boss " + nom + "!");
+    window.location.href = "index.html";
+  }catch(err){
+    document.getElementById('btnInscrire').innerText = "S'inscrire";
+    document.getElementById('btnInscrire').disabled = false;
+    if(err.code === 'auth/email-already-in-use'){
+      alert("⚠️ Cet email est déjà utilisé Boss! Va sur Se connecter Boss, pas S'inscrire Boss!");
+      window.location.href = "login.html";
+    } else if(err.code === 'auth/weak-password'){
+      alert("⚠️ Mot de passe trop faible Boss! 6 caractères minimum Boss!");
+    } else if(err.code === 'auth/invalid-email'){
+      alert("⚠️ Email invalide Boss! Vérifie Boss ton email Boss!");
+    } else {
+      alert("❌ Erreur Boss: " + err.message);
+    }
+  }
+}
+document.addEventListener('DOMContentLoaded', function(){
+  try{
+    var firebaseConfig = { apiKey: "AIzaSyABZxbjq1HXEJq7PoKpXvUKBQFjrDZBJrQ", authDomain: "farmchain-tg.firebaseapp.com", databaseURL: "https://farmchain-tg-default-rtdb.europe-west1.firebasedatabase.app", projectId: "farmchain-tg", storageBucket: "farmchain-tg.firebasestorage.app", messagingSenderId: "602624234480", appId: "1:602624234480:web:536e4d61780d13bd630335" };
+    if(!firebase.apps.length){ firebase.initializeApp(firebaseConfig); }
+  }catch(e){ console.log(e); }
+});
+</script>
+</body>
+</html>
