@@ -1,74 +1,77 @@
-// admin-auth.js - GARDIEN FIREBASE BOSS 🔥
-import { auth, db, doc, getDoc, onAuthStateChanged } from './firebase.js';
-
-let CODE_SECRET = "70139555";
-
-// Vérif session 1h Boss
-let sessionOk = localStorage.getItem('sessionAdmin') && (Date.now() - parseInt(localStorage.getItem('sessionAdmin')) < 3600000);
-let isBossLocal = localStorage.getItem('isBoss')==='1' || localStorage.getItem('adminiAuth')==='ok';
-
-if(!sessionOk && !isBossLocal){
-  onAuthStateChanged(auth, async user=>{
+// admin-auth.js - GARDIEN FARMCHAIN BOSS - VERSION COMPAT BOSS 🔥
+(function(){
+  var CODE_SECRET = "70139555";
+  var UID_BOSS = "HaiEvM9Zohf6hSKb31N2nnVFRon2";
+  var EMAIL_BOSS = "infos.farmchain@gmail.com";
+  try{
+    var firebaseConfig = { apiKey: "AIzaSyABZxbjq1HXEJq7PoKpXvUKBQFjrDZBJrQ", authDomain: "farmchain-tg.firebaseapp.com", databaseURL: "https://farmchain-tg-default-rtdb.europe-west1.firebasedatabase.app", projectId: "farmchain-tg", storageBucket: "farmchain-tg.firebasestorage.app", messagingSenderId: "602624234480", appId: "1:602624234480:web:536e4d61780d13bd630335" };
+    if(typeof firebase !== 'undefined' && !firebase.apps.length){ firebase.initializeApp(firebaseConfig); }
+  }catch(e){ console.log("admin-auth init Boss", e); }
+  function sessionOk(){
+    var s = localStorage.getItem('sessionAdmin');
+    return s && (Date.now() - parseInt(s) < 3600000);
+  }
+  function isBossLocal(){
+    return localStorage.getItem('isBoss')==='1' || localStorage.getItem('adminiAuth')==='ok';
+  }
+  function validerBoss(){
+    localStorage.setItem('isBoss','1');
+    localStorage.setItem('adminiAuth','ok');
+    localStorage.setItem('sessionAdmin', Date.now().toString());
+    console.log("✅ Boss validé Boss!");
+  }
+  if(sessionOk() && isBossLocal()){
+    localStorage.setItem('sessionAdmin', Date.now().toString());
+    console.log("✅ Session Boss active Boss");
+    return;
+  }
+  if(typeof firebase === 'undefined' || !firebase.auth){
+    if(isBossLocal()){ localStorage.setItem('sessionAdmin', Date.now().toString()); return; }
+    var code1 = prompt("🔒 QG BOSS\nEntre ton CODE SECRET Boss (70139555):");
+    if(code1 !== CODE_SECRET){ alert("⛔ Faux code Boss!"); location.href="index.html"; }
+    else { validerBoss(); }
+    return;
+  }
+  firebase.auth().onAuthStateChanged(async function(user){
     if(!user){
-      alert("⛔ Connecte-toi d'abord Firebase Boss!");
+      if(isBossLocal() && sessionOk()) return;
+      alert("⛔ Connecte-toi d'abord Boss!");
       location.href="login.html";
       return;
     }
-
-    // Check Firebase Boss
-    let uDoc=null;
-    try{ uDoc=await getDoc(doc(db,"users",user.uid)); }catch(e){}
-
-    let estBoss = 
-      user.email === 'farmchainboss@gmail.com' ||
-      (user.phoneNumber && user.phoneNumber.includes("70139555")) ||
-      (uDoc && uDoc.data()?.isBoss) ||
-      (uDoc && uDoc.data()?.telephone && uDoc.data().telephone.includes("70139555")) ||
-      localStorage.getItem('isBoss')=='1' ||
-      localStorage.getItem('adminiAuth')=='ok';
-
+    var estBoss = false;
+    if(user.uid === UID_BOSS) estBoss = true;
+    if(user.email && user.email.toLowerCase() === EMAIL_BOSS) estBoss = true;
     if(!estBoss){
-      let code = prompt("🔒 QG BOSS FIREBASE\nEntre ton CODE SECRET Boss (70139555):");
-      if(code !== CODE_SECRET){
-        alert("⛔ Faux code Boss!");
-        location.href="index.html";
-      } else {
-        localStorage.setItem('isBoss','1');
-        localStorage.setItem('adminiAuth','ok');
-        localStorage.setItem('sessionAdmin', Date.now().toString());
-        console.log("✅ Boss validé Firebase Boss!");
-      }
+      try{
+        var docSnap = await firebase.firestore().collection("utilisateurs").doc(user.uid).get();
+        if(docSnap.exists){
+          var d = docSnap.data();
+          if(d.isBoss || d.isAdmin || d.role === 'admin') estBoss = true;
+          if(d.telephone && d.telephone.includes("70139555")) estBoss = true;
+          if(d.numero && d.numero.includes("70139555")) estBoss = true;
+        }
+      }catch(e){}
+    }
+    if(!estBoss){
+      var uLocal = null;
+      try{ uLocal = JSON.parse(localStorage.getItem('utilisateurConnecte')||'null'); }catch(e){}
+      if(uLocal && (uLocal.uid === UID_BOSS || uLocal.id === UID_BOSS)) estBoss = true;
+    }
+    if(!estBoss){
+      var code = prompt("🔒 QG BOSS FIREBASE\nEntre ton CODE SECRET Boss (70139555):");
+      if(code !== CODE_SECRET){ alert("⛔ Faux code Boss!"); location.href="index.html"; return; }
+      validerBoss();
     } else {
-      localStorage.setItem('sessionAdmin', Date.now().toString());
-      localStorage.setItem('isBoss','1');
-      localStorage.setItem('adminiAuth','ok');
+      validerBoss();
       console.log("✅ Déjà Boss Firebase Boss - "+user.email);
     }
   });
-} else {
-  // Prolonge session Boss
-  localStorage.setItem('sessionAdmin', Date.now().toString());
-  console.log("✅ Session Boss active Firebase Boss");
-}
-
-// Fonction logout Boss
-window.deconnecterBoss = function(){
-  localStorage.removeItem('isBoss');
-  localStorage.removeItem('adminiAuth');
-  localStorage.removeItem('sessionAdmin');
-  location.href='index.html';
-}
-*✅ Boss Gardien Firebase Boss avec:*
-- `onAuthStateChanged` Firebase Boss
-- Check email boss + téléphone 70139555 Boss
-- Check `users/{uid}.isBoss` Firebase Boss
-- Code 70139555 fallback Boss
-- Session 1h Boss
-
-*Boss maintenant dans tes pages admins Boss change:*
-
-Ancien Boss:
-<script src="admin-auth.js"></script>
-Nouveau Firebase Boss:
-<script type="module" src="admin-auth.js"></script>
-*Colle Boss! On a fini 100% Firebase Boss! 🚀 Ton app est sécurisée Firebase Boss! Dis DEPLOY Boss pour tuto déploiement final Boss! 🔥*
+  window.deconnecterBoss = function(){
+    try{ firebase.auth().signOut(); }catch(e){}
+    localStorage.removeItem('isBoss');
+    localStorage.removeItem('adminiAuth');
+    localStorage.removeItem('sessionAdmin');
+    location.href='index.html';
+  };
+})();
