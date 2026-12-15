@@ -3,8 +3,27 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Messages - FARMCHAIN</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
-:root{--vert:#2E7D32} body{margin:0;font-family:Arial;background:#F0F2F5;height:100vh;display:flex;flex-direction:column}.header{background:var(--vert);color:white;padding:12px 15px;display:flex;align-items:center;gap:10px}.header a{color:white;text-decoration:none;font-size:22px}.liste{flex:1;overflow-y:auto;background:white}.conv{padding:12px 15px;display:flex;gap:12px;align-items:center;border-bottom:1px solid #eee;cursor:pointer}.avatar{width:48px;height:48px;border-radius:50%;background:#ddd;display:flex;align-items:center;justify-content:center;background-size:cover;flex-shrink:0}.chat{display:none;flex:1;flex-direction:column}.chat-top{background:var(--vert);color:white;padding:10px 12px;display:flex;align-items:center;gap:10px}.msgs{flex:1;overflow-y:auto;padding:15px;display:flex;flex-direction:column;gap:8px;background:#E5DDD5}.bulle{max-width:75%;padding:10px 14px;border-radius:18px;font-size:14px}.moi{align-self:flex-end;background:var(--vert);color:white;border-bottom-right-radius:4px}.lui{align-self:flex-start;background:white;border-bottom-left-radius:4px}.bar{display:flex;gap:8px;padding:10px;background:white;border-top:1px solid #ddd}.bar input{flex:1;padding:12px;border-radius:25px;border:1px solid #ddd;outline:none}.bar button{background:var(--vert);color:white;border:none;width:44px;height:44px;border-radius:50%}.prod-bar{background:#FFFDE7;padding:8px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #ddd;font-size:13px}
+:root{--vert:#2E7D32}
+body{margin:0;font-family:Arial;background:#F0F2F5;height:100vh;display:flex;flex-direction:column}
+.header{background:var(--vert);color:white;padding:12px 15px;display:flex;align-items:center;gap:10px}
+.header a{color:white;text-decoration:none;font-size:22px}
+.liste{flex:1;overflow-y:auto;background:white}
+.conv{padding:12px 15px;display:flex;gap:12px;align-items:center;border-bottom:1px solid #eee;cursor:pointer}
+.avatar{width:48px;height:48px;border-radius:50%;background:#ddd;display:flex;align-items:center;justify-content:center;background-size:cover;flex-shrink:0}
+.chat{display:none;flex:1;flex-direction:column}
+.chat-top{background:var(--vert);color:white;padding:10px 12px;display:flex;align-items:center;gap:10px}
+.msgs{flex:1;overflow-y:auto;padding:15px;display:flex;flex-direction:column;gap:8px;background:#E5DDD5}
+.bulle{max-width:75%;padding:10px 14px;border-radius:18px;font-size:14px}
+.moi{align-self:flex-end;background:var(--vert);color:white;border-bottom-right-radius:4px}
+.lui{align-self:flex-start;background:white;border-bottom-left-radius:4px}
+.bar{display:flex;gap:8px;padding:10px;background:white;border-top:1px solid #ddd}
+.bar input{flex:1;padding:12px;border-radius:25px;border:1px solid #ddd;outline:none}
+.bar button{background:var(--vert);color:white;border:none;width:44px;height:44px;border-radius:50%}
+.prod-bar{background:#FFFDE7;padding:8px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #ddd;font-size:13px}
 </style>
 </head>
 <body>
@@ -16,88 +35,65 @@
 <div class="msgs" id="msgs"></div>
 <div class="bar"><input id="inp" placeholder="Écrire un message Boss..." onkeydown="if(event.key==='Enter') send()"><button onclick="send()">➤</button></div>
 </div>
-
-<script type="module">
-import { auth, db, collection, doc, addDoc, query, where, orderBy, onSnapshot, serverTimestamp, getDoc, onAuthStateChanged } from './firebase.js';
-
-let currentUser=null;
-let currentConvId=null;
-let annonceId = new URLSearchParams(window.location.search).get('id');
-let unsubMsgs=null;
-
-onAuthStateChanged(auth, async (user)=>{
-  if(!user){ window.location.href="login.html"; return; }
-  currentUser=user;
-  if(annonceId){ initFromAnnonce(); }else{ showListe(); }
-});
-
+<script>
+var currentUser = null;
+var currentConvId = null;
+var annonceId = new URLSearchParams(window.location.search).get('id');
+var unsubMsgs = null;
 function showListe(){
-  const q = query(collection(db,"conversations"), where("participants","array-contains", currentUser.uid));
-  onSnapshot(q, snap=>{
-    let div=document.getElementById('liste');
+  firebase.firestore().collection("conversations").where("participants","array-contains", currentUser.uid).onSnapshot(function(snap){
+    var div = document.getElementById('liste');
     if(snap.empty){ div.innerHTML='<p style="text-align:center;color:#888;padding:40px">Aucune conversation Boss<br>Va sur une annonce → Contacter Boss</p>'; return; }
-    let html="";
-    snap.forEach(d=>{
-      let c=d.data();
-      let autreNom = c.nomAutre?.[currentUser.uid] || 'Vendeur Farmchain';
-      let produitNom = c.produitNom||'Produit';
-      html+=`<div class="conv" onclick="openChat('${d.id}')"><div class="avatar">${autreNom.charAt(0).toUpperCase()}</div><div style="flex:1"><b>${autreNom}</b><br><span style="font-size:12px;color:#666">📦 ${produitNom} • ${c.lastMsg||''}</span></div></div>`;
+    var html="";
+    snap.forEach(function(d){
+      var c=d.data();
+      var autreNom = (c.nomAutre && c.nomAutre[currentUser.uid]) || 'Vendeur Farmchain';
+      var produitNom = c.produitNom||'Produit';
+      html += '<div class="conv" onclick="openChat(\''+d.id+'\')"><div class="avatar">'+autreNom.charAt(0).toUpperCase()+'</div><div style="flex:1"><b>'+autreNom+'</b><br><span style="font-size:12px;color:#666">📦 '+produitNom+' • '+(c.lastMsg||'')+'</span></div></div>';
     });
     div.innerHTML=html;
   });
 }
-
-window.openChat=async function(convId){
+async function openChat(convId){
   currentConvId=convId;
   document.getElementById('liste').style.display='none';
   document.getElementById('hListe').style.display='none';
   document.getElementById('chat').style.display='flex';
-
-  const convSnap = await getDoc(doc(db,"conversations", convId));
+  var convSnap = await firebase.firestore().collection("conversations").doc(convId).get();
   if(!convSnap.exists()) return;
-  let conv=convSnap.data();
-  let autreNom = conv.nomAutre?.[currentUser.uid] || 'Vendeur';
+  var conv=convSnap.data();
+  var autreNom = (conv.nomAutre && conv.nomAutre[currentUser.uid]) || 'Vendeur';
   document.getElementById('cNom').innerText=autreNom;
   document.getElementById('cVille').innerText=conv.villeAutre||'Togo • En ligne';
   document.getElementById('cAvatar').innerText=autreNom.charAt(0).toUpperCase();
   document.getElementById('pNom').innerText=conv.produitNom||'';
   document.getElementById('pPrix').innerText=(conv.produitPrix||0).toLocaleString()+' FCFA';
   if(conv.produitImg) document.getElementById('pImg').src=conv.produitImg;
-  document.getElementById('pLien').href=`details.html?id=${conv.annonceId}`;
-
-  // messages temps réel Boss
+  document.getElementById('pLien').href='details.html?id='+conv.annonceId;
   if(unsubMsgs) unsubMsgs();
-  const qMsg = query(collection(db,"conversations", convId, "messages"), orderBy("date","asc"));
-  unsubMsgs = onSnapshot(qMsg, snap=>{
-    let div=document.getElementById('msgs');
+  unsubMsgs = firebase.firestore().collection("conversations").doc(convId).collection("messages").orderBy("date","asc").onSnapshot(function(snap){
+    var div=document.getElementById('msgs');
     div.innerHTML="";
-    snap.forEach(d=>{
-      let m=d.data();
-      let isMe = m.senderUid===currentUser.uid;
-      div.innerHTML+=`<div class="bulle ${isMe?'moi':'lui'}">${m.txt}<div style="font-size:9px;opacity:0.6;margin-top:4px;text-align:right">${m.date?.toDate ? m.date.toDate().toLocaleTimeString().slice(0,5) : ''}</div></div>`;
+    snap.forEach(function(d){
+      var m=d.data();
+      var isMe = m.senderUid===currentUser.uid;
+      var heure = m.date && m.date.toDate ? m.date.toDate().toLocaleTimeString().slice(0,5) : '';
+      div.innerHTML += '<div class="bulle '+(isMe?'moi':'lui')+'">'+(m.txt||'')+'<div style="font-size:9px;opacity:0.6;margin-top:4px;text-align:right">'+heure+'</div></div>';
     });
     div.scrollTop=div.scrollHeight;
   });
 }
-
-window.send=async function(){
-  let inp=document.getElementById('inp');
-  let txt=inp.value.trim();
+async function send(){
+  var inp=document.getElementById('inp');
+  var txt=inp.value.trim();
   if(!txt||!currentConvId) return;
   inp.value='';
-  await addDoc(collection(db,"conversations", currentConvId, "messages"), {
-    txt: txt,
-    senderUid: currentUser.uid,
-    senderEmail: currentUser.email,
-    date: serverTimestamp()
-  });
-  // update lastMsg
-  const convRef = doc(db,"conversations", currentConvId);
-  const { updateDoc } = await import('./firebase.js');
-  await updateDoc(convRef, { lastMsg: txt, lastUpdate: serverTimestamp() });
+  try{
+    await firebase.firestore().collection("conversations").doc(currentConvId).collection("messages").add({ txt: txt, senderUid: currentUser.uid, senderEmail: currentUser.email, date: firebase.firestore.FieldValue.serverTimestamp() });
+    await firebase.firestore().collection("conversations").doc(currentConvId).update({ lastMsg: txt, lastUpdate: firebase.firestore.FieldValue.serverTimestamp() });
+  }catch(e){ alert("❌ Erreur Boss: "+e.message); }
 }
-
-window.retour=function(){
+function retour(){
   document.getElementById('chat').style.display='none';
   document.getElementById('liste').style.display='block';
   document.getElementById('hListe').style.display='flex';
@@ -105,46 +101,49 @@ window.retour=function(){
   if(unsubMsgs) unsubMsgs();
   showListe();
 }
-
 async function initFromAnnonce(){
   if(!annonceId){ showListe(); return; }
   try{
-    const prodSnap = await getDoc(doc(db,"produits", annonceId));
+    var prodSnap = await firebase.firestore().collection("produits").doc(annonceId).get();
     if(!prodSnap.exists()){ showListe(); return; }
-    let prod=prodSnap.data();
+    var prod=prodSnap.data();
     if(prod.uid===currentUser.uid){ showListe(); return; }
-
-    // cherche conv existante Boss
-    const q = query(collection(db,"conversations"), where("annonceId","==", annonceId), where("participants","array-contains", currentUser.uid));
-    const { getDocs } = await import('./firebase.js');
-    const snap = await getDocs(q);
-    let exist=null;
-    snap.forEach(d=>{ if(d.data().participants.includes(prod.uid)) exist=d; });
+    var snap = await firebase.firestore().collection("conversations").where("annonceId","==", annonceId).where("participants","array-contains", currentUser.uid).get();
+    var exist=null;
+    snap.forEach(function(d){ if(d.data().participants.indexOf(prod.uid) !== -1) exist=d; });
     if(exist){ openChat(exist.id); return; }
-
-    // créer nouvelle conversation Boss
-    let newConv = await addDoc(collection(db,"conversations"), {
+    var newConv = await firebase.firestore().collection("conversations").add({
       annonceId: annonceId,
       participants: [currentUser.uid, prod.uid],
       produitNom: prod.produit||prod.nom,
       produitPrix: prod.prix,
       produitImg: prod.photo||prod.image||'',
       nomAutre: { [currentUser.uid]: prod.nomVendeur||'Vendeur', [prod.uid]: currentUser.email.split('@')[0] },
-      lastMsg: `Intéressé par ${prod.produit}`,
-      lastUpdate: serverTimestamp(),
-      date: serverTimestamp()
+      lastMsg: 'Intéressé par ' + prod.produit,
+      lastUpdate: firebase.firestore.FieldValue.serverTimestamp(),
+      date: firebase.firestore.FieldValue.serverTimestamp()
     });
-    // premier message Boss
-    await addDoc(collection(db,"conversations", newConv.id, "messages"), {
-      txt: `Bonjour ${prod.nomVendeur}, je suis intéressé par ${prod.produit} à ${prod.prix}F sur Farmchain Boss`,
+    await firebase.firestore().collection("conversations").doc(newConv.id).collection("messages").add({
+      txt: 'Bonjour ' + prod.nomVendeur + ', je suis intéressé par ' + prod.produit + ' à ' + prod.prix + 'F sur Farmchain Boss',
       senderUid: currentUser.uid,
       senderEmail: currentUser.email,
-      date: serverTimestamp()
+      date: firebase.firestore.FieldValue.serverTimestamp()
     });
     openChat(newConv.id);
   }catch(e){ console.error(e); showListe(); }
 }
+document.addEventListener('DOMContentLoaded', function(){
+  try{
+    var firebaseConfig = { apiKey: "AIzaSyABZxbjq1HXEJq7PoKpXvUKBQFjrDZBJrQ", authDomain: "farmchain-tg.firebaseapp.com", databaseURL: "https://farmchain-tg-default-rtdb.europe-west1.firebasedatabase.app", projectId: "farmchain-tg", storageBucket: "farmchain-tg.firebasestorage.app", messagingSenderId: "602624234480", appId: "1:602624234480:web:536e4d61780d13bd630335" };
+    if(!firebase.apps.length){ firebase.initializeApp(firebaseConfig); }
+  }catch(e){}
+  firebase.auth().onAuthStateChanged(function(user){
+    if(!user){ window.location.href="login.html"; return; }
+    currentUser=user;
+    if(annonceId){ initFromAnnonce(); } else { showListe(); }
+  });
+});
 </script>
-<script type="module" src="trad-global.js"></script>
+<script src="trad-global.js"></script>
 </body>
 </html>
