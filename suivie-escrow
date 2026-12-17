@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suivi Escrow - FARMCHAIN</title>
+<style>
+body{font-family:Arial;background:#f5f5f5;margin:0;padding:15px}
+.box{background:white;padding:20px;border-radius:16px;max-width:450px;margin:20px auto;box-shadow:0 4px 20px rgba(0,0,0,0.1)}
+.btn{width:100%;padding:15px;background:#2E7D32;color:white;border:none;border-radius:12px;font-weight:bold;font-size:15px;cursor:pointer;margin:8px 0}
+.btn2{width:100%;padding:14px;background:white;color:#2E7D32;border:2px solid #2E7D32;border-radius:12px;font-weight:bold;font-size:14px;cursor:pointer;margin:8px 0}
+.btn-wp{width:100%;padding:14px;background:#25D366;color:white;border:none;border-radius:12px;font-weight:bold;font-size:14px;cursor:pointer;margin:8px 0}
+.btn:disabled{background:#aaa}
+.etape{display:flex;gap:6px;margin:15px 0}
+.etape div{flex:1;text-align:center;padding:8px;border-radius:10px;background:#eee;font-size:11px}
+.etape div.ok{background:#E8F5E9;color:#2E7D32;font-weight:bold;border:1px solid #2E7D32}
+.etape div.now{background:#FFF3E0;color:#E65100;font-weight:bold;border:1px solid #FF9800}
+.info{background:#f9f9f9;padding:15px;border-radius:12px}
+.row{display:flex;justify-content:space-between;margin-top:8px}
+.statut{text-align:center;padding:14px;border-radius:12px;margin:15px 0;font-weight:bold}
+.statut.attente{background:#FFF3E0;color:#E65100}
+.statut.bloque{background:#E3F2FD;color:#1565C0}
+.statut.livraison{background:#F3E5F5;color:#7B1FA2}
+.statut.termine{background:#E8F5E9;color:#2E7D32}
+.statut.refuse{background:#FFEBEE;color:#B71C1C}
+.sharebox{background:#E8F5E9;padding:12px;border-radius:12px;margin:15px 0;border:2px dashed #2E7D32;text-align:center;font-size:13px;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="box">
+<h2 style="text-align:center">🔒 Suivi Escrow FARMCHAIN</h2>
+<p style="text-align:center;color:#666" id="infoCmd">Suivi de ta commande Boss</p>
+<div id="zoneSkeleton"></div>
+<div id="zoneContenu" style="display:none">
+<div class="etape" id="etapes">
+<div id="e1">1. Paiement</div>
+<div id="e2">2. Vérif</div>
+<div id="e3">3. Bloqué</div>
+<div id="e4">4. Livraison</div>
+</div>
+<div class="statut attente" id="statutBox">⏳ En attente de vérification Boss</div>
+<div class="info">
+<div class="row"><span>Commande:</span><b id="cId">-</b></div>
+<div class="row"><span>Produit:</span><b id="cProduit">-</b></div>
+<div class="row"><span>Prix:</span><b id="cPrix" style="color:#2E7D32">-</b></div>
+<div class="row"><span>Ref Flooz:</span><b id="cRef">-</b></div>
+<div class="row"><span>Acheteur:</span><b id="cAcheteur">-</b></div>
+<div class="row"><span>Vendeur:</span><b id="cVendeur">-</b></div>
+</div>
+<div class="sharebox">
+<b>🔗 LIEN DE PARTAGE BOSS:</b><br>
+<span id="lienPartage">-</span><br><br>
+<button class="btn2" id="btnCopier" type="button">📋 Copier le lien Boss</button>
+<button class="btn-wp" id="btnPartageWP" type="button">💬 Partager sur WhatsApp Boss</button>
+</div>
+<button class="btn" id="btnConfirmer" style="display:none">✅ J'ai reçu ma commande Boss</button>
+<button class="btn2" id="btnContacter" type="button">💬 Contacter le Boss</button>
+<p style="text-align:center"><a href="index.html">← Retour Accueil</a></p>
+</div>
+<div id="msg" style="text-align:center;font-size:13px;margin-top:10px;color:#B71C1C"></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="global.js"></script>
+<script src="skeleton.js"></script>
+
+<script>
+var id = new URLSearchParams(window.location.search).get('id') || "";
+var db = null, auth = null, currentUser = null, commande = null;
+
+if(!id){
+  document.getElementById('msg').innerText = "Pas de commande Boss. Retourne sur Accueil Boss.";
+}
+
+function texteStatut(s){
+  if(s === 'en_attente_verif') return {txt:"⏳ En attente de vérification Boss - Le Boss vérifie ton Flooz", cls:"statut attente", etape:1};
+  if(s === 'verifie' || s === 'bloque' || s === 'argent_bloque') return {txt:"🔒 Argent Bloqué Boss - Le vendeur peut livrer Boss!", cls:"statut bloque", etape:2};
+  if(s === 'en_livraison' || s === 'expedie') return {txt:"🚚 En Livraison Boss - Ta commande arrive Boss!", cls:"statut livraison", etape:3};
+  if(s === 'livre' || s === 'termine' || s === 'libere') return {txt:"✅ Terminé Boss - Argent libéré au vendeur Boss!", cls:"statut termine", etape:4};
+  if(s === 'refuse' || s === 'rembourse') return {txt:"❌ Refusé / Remboursé Boss - Contacte le Boss", cls:"statut refuse", etape:1};
+  return {txt:"⏳ En attente Boss - " + s, cls:"statut attente", etape:1};
+}
+
+function afficher(){
+  if(!commande) return;
+  document.getElementById('zoneSkeleton').style.display = 'none';
+  document.getElementById('zoneContenu').style.display = 'block';
+  var st = texteStatut(commande.statut || 'en_attente_verif');
+  var box = document.getElementById('statutBox');
+  box.className = st.cls;
+  box.innerText = st.txt;
+  document.getElementById('cId').innerText = id;
+  document.getElementById('cProduit').innerText = commande.produit || "-";
+  document.getElementById('cPrix').innerText = (commande.prix || 0).toLocaleString() + " FCFA";
+  document.getElementById('cRef').innerText = commande.referenceFlooz || commande.refFlooz || "-";
+  document.getElementById('cAcheteur').innerText = commande.acheteur || "-";
+  document.getElementById('cVendeur').innerText = commande.vendeurNom || commande.vendeurEmail || "Vendeur FARMCHAIN";
+  // Etapes Boss
+  ['e1','e2','e3','e4'].forEach(function(e,i){
+    var el = document.getElementById(e);
+    el.className = "";
+    if(i < st.etape) el.classList.add('ok');
+    if(i === st.etape) el.classList.add('now');
+  });
+  // Lien de partage Boss
+  var lien = location.origin + location.pathname.replace('suivi-escrow.html','') + 'suivi-escrow.html?id=' + id;
+  // Si tu es en local Boss, location.origin peut être vide Boss, on garde le lien relatif Boss
+  if(!location.origin || location.origin === 'null') lien = 'suivi-escrow.html?id=' + id;
+  document.getElementById('lienPartage').innerText = lien;
+  window._lienPartage = lien;
+  // Bouton confirmer Boss : seulement si en livraison et c'est l'acheteur Boss
+  var btnConf = document.getElementById('btnConfirmer');
+  var estAcheteur = currentUser && commande.acheteurUid && currentUser.uid === commande.acheteurUid;
+  if((commande.statut === 'en_livraison' || commande.statut === 'expedie' || commande.statut === 'bloque') && (estAcheteur || !commande.acheteurUid)){
+    btnConf.style.display = 'block';
+  } else {
+    btnConf.style.display = 'none';
+  }
+}
+
+function demarrer(){
+  if(window.SkeletonBoss) window.SkeletonBoss.show('zoneSkeleton', 2, 'liste');
+  if(typeof firebase === 'undefined'){ document.getElementById('msg').innerText = "Firebase non chargé Boss"; return; }
+  db = firebase.firestore();
+  auth = firebase.auth();
+  auth.onAuthStateChanged(function(user){ currentUser = user; });
+  if(!id) return;
+  db.collection("commandes").doc(id).onSnapshot(function(snap){
+    if(!snap.exists){ document.getElementById('msg').innerText = "Commande introuvable Boss: " + id; if(window.SkeletonBoss) window.SkeletonBoss.hide('zoneSkeleton'); return; }
+    commande = snap.data();
+    afficher();
+  }, function(err){
+    document.getElementById('msg').innerText = "Erreur Boss: " + err.message;
+  });
+}
+demarrer();
+
+document.getElementById('btnCopier').addEventListener('click', function(){
+  var lien = window._lienPartage || "";
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(lien).then(function(){ alert("✅ Lien copié Boss!\n" + lien); });
+  } else {
+    prompt("Copie le lien Boss:", lien);
+  }
+});
+document.getElementById('btnPartageWP').addEventListener('click', function(){
+  var lien = window._lienPartage || "";
+  var texte = "🔒 Suivi ma commande FARMCHAIN Boss!\nProduit: " + (commande ? commande.produit : "") + "\nSuis ici: " + lien;
+  window.open("https://wa.me/?text=" + encodeURIComponent(texte), "_blank", "noopener");
+});
+document.getElementById('btnConfirmer').addEventListener('click', async function(){
+  if(!confirm("BOSS TU CONFIRMES?\n\nTu as bien reçu ta commande?\nAprès ça l'argent part chez le vendeur Boss!")) return;
+  try{
+    await db.collection("commandes").doc(id).update({
+      statut: 'livre',
+      dateLivraison: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    alert("✅ Merci Boss! Commande confirmée Boss! Argent libéré Boss!");
+  }catch(e){ alert("Erreur Boss: " + e.message); }
+});
+document.getElementById('btnContacter').addEventListener('click', function(){
+  window.open("https://wa.me/22870139555?text=" + encodeURIComponent("Bonjour Boss FARMCHAIN, commande " + id + " - " + (commande ? commande.produit : "")), "_blank", "noopener");
+});
+</script>
+<script src="trad-global.js"></script>
+</body>
+</html>
