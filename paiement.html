@@ -10,7 +10,7 @@ body{font-family:Arial;background:#f5f5f5;margin:0;padding:15px}.box{background:
 <body>
 <div class="box">
 <h2 style="text-align:center">🔒 Paiement Sécurisé Firebase</h2>
-<p style="text-align:center;color:#666" id="infoProd">Chargement Boss... ⏳</p>
+<p style="text-align:center;color:#666" id="infoProd">Paiement via FARMCHAIN Escrow</p>
 <div class="etape"><div class="active">1. Paiement</div><div>2. Vérif</div><div>3. Bloqué</div><div>4. Livraison</div></div>
 <div style="background:#f9f9f9;padding:15px;border-radius:12px">
 <div style="display:flex;justify-content:space-between"><span>Produit:</span><b id="pNom">-</b></div>
@@ -30,104 +30,113 @@ body{font-family:Arial;background:#f5f5f5;margin:0;padding:15px}.box{background:
 <div id="msg" style="text-align:center;font-size:13px;margin-top:10px"></div>
 </div>
 
-<script type="module">
-import { auth, db, doc, getDoc, collection, addDoc, query, where, getDocs, serverTimestamp, onAuthStateChanged } from './firebase.js';
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="global.js"></script>
+<script src="skeleton.js"></script>
 
+<script>
 const urlParams = new URLSearchParams(window.location.search);
 let id = urlParams.get('id');
 let titreParam = urlParams.get('titre') || urlParams.get('produit') || "";
 let prixParam = parseInt(urlParams.get('prix')) || 0;
+let produitData = null;
+let currentUser = null;
+let db = null, auth = null;
 
-let produitData=null;
-let currentUser=null;
-
-onAuthStateChanged(auth, async (user)=>{
-  if(!user){ window.location.href="login.html"; return; }
-  currentUser=user;
-  await chargerProduit();
-});
+function afficherProduit(nom, prix){
+  document.getElementById('pNom').innerText = nom;
+  document.getElementById('pPrix').innerText = prix.toLocaleString() + " FCFA";
+  document.getElementById('pTotal').innerText = prix.toLocaleString() + " FCFA";
+  document.getElementById('montantExact').innerText = prix.toLocaleString() + " FCFA";
+  document.getElementById('checkMontant').innerText = prix.toLocaleString();
+  document.getElementById('infoProd').innerText = nom + " - Paiement via FARMCHAIN Escrow";
+}
 
 async function chargerProduit(){
-  if(id){
+  if(id && db){
     try{
-      const snap = await getDoc(doc(db,"produits", id));
-      if(snap.exists()){
-        produitData=snap.data();
-        document.getElementById('pNom').innerText=produitData.produit||produitData.nom||titreParam;
-        document.getElementById('pPrix').innerText=(produitData.prix||prixParam).toLocaleString()+" FCFA";
-        document.getElementById('pTotal').innerText=(produitData.prix||prixParam).toLocaleString()+" FCFA";
-        document.getElementById('montantExact').innerText=(produitData.prix||prixParam).toLocaleString()+" FCFA";
-        document.getElementById('checkMontant').innerText=(produitData.prix||prixParam).toLocaleString();
-        document.getElementById('infoProd').innerText=(produitData.produit||"Produit")+" - Paiement via FARMCHAIN Escrow";
-        document.getElementById('nomClient').value=currentUser.email.split('@')[0];
+      let snap = await db.collection("produits").doc(id).get();
+      if(!snap.exists) snap = await db.collection("annonces").doc(id).get();
+      if(snap.exists){
+        produitData = snap.data();
+        let nom = produitData.produit || produitData.nom || decodeURIComponent(titreParam || "Produit");
+        let prix = produitData.prix || prixParam;
+        afficherProduit(nom, prix);
+        if(currentUser && currentUser.email) document.getElementById('nomClient').value = currentUser.email.split('@')[0];
         return;
       }
-    }catch(e){}
+    }catch(e){ console.log('Produit Boss', e); }
   }
-  // fallback params Boss
-  document.getElementById('pNom').innerText=decodeURIComponent(titreParam||"Produit");
-  document.getElementById('pPrix').innerText=prixParam.toLocaleString()+" FCFA";
-  document.getElementById('pTotal').innerText=prixParam.toLocaleString()+" FCFA";
-  document.getElementById('montantExact').innerText=prixParam.toLocaleString()+" FCFA";
-  document.getElementById('checkMontant').innerText=prixParam.toLocaleString();
-  document.getElementById('infoProd').innerText=decodeURIComponent(titreParam)+" - Paiement Escrow";
+  afficherProduit(decodeURIComponent(titreParam || "Produit"), prixParam);
+  if(currentUser && currentUser.email) document.getElementById('nomClient').value = currentUser.email.split('@')[0];
 }
 
-const btn=document.getElementById('btnValider');
-const nomI=document.getElementById('nomClient');
-const telI=document.getElementById('telClient');
-const refI=document.getElementById('refFlooz');
-const checkI=document.getElementById('checkConfirm');
+function demarrer(){
+  if(typeof firebase === 'undefined'){ document.getElementById('msg').innerText = "Firebase non chargé Boss, recharge Boss"; return; }
+  db = firebase.firestore();
+  auth = firebase.auth();
+  auth.onAuthStateChanged(async function(user){
+    if(!user){ window.location.href = "login.html"; return; }
+    currentUser = user;
+    await chargerProduit();
+  });
+}
+demarrer();
 
+const btn = document.getElementById('btnValider');
+const nomI = document.getElementById('nomClient');
+const telI = document.getElementById('telClient');
+const refI = document.getElementById('refFlooz');
+const checkI = document.getElementById('checkConfirm');
 function updateBtn(){
-  if(nomI.value.trim().length>=2 && telI.value.trim().length>=8 && refI.value.trim().length>=5 && checkI.checked){
-    btn.disabled=false; btn.innerText="✅ Envoyer pour vérification Boss";
-  }else{ btn.disabled=true; btn.innerText="⏳ Remplis tout + coche Boss"; }
+  if(nomI.value.trim().length >= 2 && telI.value.trim().length >= 8 && refI.value.trim().length >= 5 && checkI.checked){
+    btn.disabled = false; btn.innerText = "✅ Envoyer pour vérification Boss";
+  } else { btn.disabled = true; btn.innerText = "⏳ Remplis tout + coche Boss"; }
 }
-nomI.addEventListener('input', updateBtn); telI.addEventListener('input', updateBtn); refI.addEventListener('input', updateBtn); checkI.addEventListener('change', updateBtn);
+nomI.addEventListener('input', updateBtn);
+telI.addEventListener('input', updateBtn);
+refI.addEventListener('input', updateBtn);
+checkI.addEventListener('change', updateBtn);
 
-btn.addEventListener('click', async ()=>{
-  let ref=refI.value.trim();
-  let nom=nomI.value.trim();
-  let tel=telI.value.trim();
-  let prixFinal = produitData?.prix || prixParam;
-
-  if(!confirm(`DERNIERE VERIF BOSS!\n\nTu confirmes avoir envoyé ${prixFinal}F sur 70 13 95 55?\nRef: ${ref}\nSi faux compte bloqué!`)) return;
-
-  btn.disabled=true; btn.innerText="Envoi Boss... ⏳";
-  document.getElementById('msg').innerText="";
-
+btn.addEventListener('click', async function(){
+  let ref = refI.value.trim();
+  let nom = nomI.value.trim();
+  let tel = telI.value.trim();
+  let prixFinal = (produitData && produitData.prix) || prixParam;
+  if(!confirm("DERNIERE VERIF BOSS!\n\nTu confirmes avoir envoyé " + prixFinal + "F sur 70 13 95 55?\nRef: " + ref + "\nSi faux compte bloqué!")) return;
+  btn.disabled = true; btn.innerText = "Envoi Boss... ⏳";
+  document.getElementById('msg').innerText = "";
   try{
-    // anti-spam: max 3 en attente
-    const q = query(collection(db,"commandes"), where("telAcheteur","==",tel), where("statut","==","en_attente_verif"));
-    const snap = await getDocs(q);
-    if(snap.size>=3){ alert("⚠️ Tu as déjà 3 paiements en attente Boss! Attends Boss!"); btn.disabled=false; updateBtn(); return; }
-
-    const docRef = await addDoc(collection(db,"commandes"), {
-      idAnnonce: id||"",
-      produit: produitData?.produit || decodeURIComponent(titreParam),
+    const snap = await db.collection("commandes").where("telAcheteur","==",tel).where("statut","==","en_attente_verif").get();
+    if(snap.size >= 3){ alert("⚠️ Tu as déjà 3 paiements en attente Boss! Attends Boss!"); btn.disabled = false; updateBtn(); return; }
+    const docRef = await db.collection("commandes").add({
+      idAnnonce: id || "",
+      produit: (produitData && produitData.produit) || decodeURIComponent(titreParam),
       prix: prixFinal,
-      vendeurUid: produitData?.uid || "",
-      vendeurEmail: produitData?.email || "",
+      vendeurUid: (produitData && (produitData.uid || produitData.vendeurUid)) || "",
+      vendeurEmail: (produitData && produitData.email) || "",
       acheteur: nom,
       acheteurUid: currentUser.uid,
       acheteurEmail: currentUser.email,
       telAcheteur: tel,
       referenceFlooz: ref,
       statut: 'en_attente_verif',
-      date: serverTimestamp(),
+      date: firebase.firestore.FieldValue.serverTimestamp(),
       tentatives: 1
     });
-
-    alert(`⏳ ENVOYÉ BOSS!\n\nMerci ${nom}!\nCommande ${docRef.id}\nLe Boss vérifie ton Flooz ${ref}\nSi OK argent bloqué chez vendeur!`);
-    window.location.href="suivi-escrow.html?id="+docRef.id;
-
+    // LIEN DE PARTAGE BOSS - pour suivre + partager la commande Boss
+    var lienSuivi = location.origin + location.pathname.replace('paiement.html','') + 'suivi-escrow.html?id=' + docRef.id;
+    alert("⏳ ENVOYÉ BOSS!\n\nMerci " + nom + "!\nCommande " + docRef.id + "\nLe Boss vérifie ton Flooz " + ref + "\nLien suivi: " + lienSuivi);
+    window.location.href = "suivi-escrow.html?id=" + docRef.id;
   }catch(e){
-    document.getElementById('msg').innerText="Erreur Boss: "+e.message;
-    btn.disabled=false; updateBtn();
+    document.getElementById('msg').innerText = "Erreur Boss: " + e.message;
+    btn.disabled = false; updateBtn();
   }
 });
 </script>
-<script type="module" src="trad-global.js"></script>
+<script src="trad-global.js"></script>
 </body>
 </html>
+💥*
