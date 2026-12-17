@@ -102,7 +102,7 @@ async function charger(){
 function agrandirImage(){ var bg = document.getElementById('imgBox').style.backgroundImage; if(!bg) return; var src = bg.slice(5,-2); document.getElementById('modalImgSrc').src = src; document.getElementById('modalImg').style.display='flex'; }
 function voirProfilVendeur(){ if(!annonce || !annonce.uid) return alert("Profil vendeur non dispo Boss"); window.location.href="vendeur.html?id="+annonce.uid; }
 function contacterWA(){ var tel = (annonce && (annonce.numeroVendeur || annonce.telephone)) || '22870139555'; var msg = "Bonjour Boss, je suis intéressé par " + (annonce?annonce.produit:'') + " à " + (annonce?annonce.prix:'') + "F sur FARMCHAIN - " + window.location.href; window.open("https://wa.me/"+tel.toString().replace(/\D/g,'')+"?text="+encodeURIComponent(msg),'_blank'); }
-function envoyerMessage(){ window.location.href="messages.html?id="+id; }
+function envoyerMessage(){ window.location.href="chat.html?id="+id; }
 function payer(){ window.location.href="paiement.html?type=produit&id="+id+"&prix="+(annonce?annonce.prix:'')+"&titre="+encodeURIComponent(annonce?annonce.produit:''); }
 function partager(){ var url = window.location.href; var txt = "🌾 " + (annonce?annonce.produit:'') + " - " + (parseInt(annonce?annonce.prix:0)||0).toLocaleString() + "F sur FARMCHAIN 🌾\n" + url; if(navigator.share){ navigator.share({title:annonce?annonce.produit:'',text:txt,url:url}); } else{ window.open("https://wa.me/?text="+encodeURIComponent(txt),'_blank'); } }
 document.addEventListener('DOMContentLoaded', function(){
