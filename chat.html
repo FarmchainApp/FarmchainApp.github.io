@@ -29,12 +29,12 @@ body{font-family:'Segoe UI',Arial;background:var(--gris);margin:0;padding-bottom
 </style>
 </head>
 <body>
-<div class="header"><a href="messages.html">←</a><div class="avatar-header" id="avatarHeader">👤</div><div class="header-info"><div class="header-nom" id="nomChat">Discussion Boss</div><div class="header-statut" id="statutChat">Chargement...</div></div></div>
-<div class="chat-box" id="chatBox">Chargement Boss... ⏳</div>
+<div class="header"><a href="messages.html">←</a><div class="avatar-header" id="avatarHeader">👤</div><div class="header-info"><div class="header-nom" id="nomChat">Discussion</div><div class="header-statut" id="statutChat">Chargement...</div></div></div>
+<div class="chat-box" id="chatBox">Chargement... ⏳</div>
 <div class="input-area">
 <button class="btn-attach" onclick="document.getElementById('fileInput').click()">📎</button>
 <input type="file" id="fileInput" accept="image/*,video/*">
-<input type="text" id="inputMsg" placeholder="Écrire un message Boss...">
+<input type="text" id="inputMsg" placeholder="Écrire un message...">
 <button class="send" onclick="envoyerMsg()">➤</button>
 </div>
 <script>
@@ -42,83 +42,77 @@ var currentUser = null;
 var convId = new URLSearchParams(window.location.search).get('id');
 if(!convId){ window.location.href="messages.html"; }
 async function chargerHeader(){
-  try{
-    var snap = await firebase.firestore().collection("conversations").doc(convId).get();
-    if(!snap.exists){ document.getElementById('chatBox').innerHTML="Conversation introuvable Boss"; return; }
-    var conv = snap.data();
-    var autreNom = (conv.nomAutre && conv.nomAutre[currentUser.uid]) || conv.autreNom || 'Vendeur';
-    document.getElementById('nomChat').innerText = autreNom;
-    document.getElementById('statutChat').innerText = "à propos de: " + (conv.produitNom || '') + " • Firebase 🔥";
-    document.getElementById('avatarHeader').innerText = autreNom.charAt(0).toUpperCase();
-  }catch(e){ console.log(e); }
+try{
+var snap = await firebase.firestore().collection("conversations").doc(convId).get();
+if(!snap.exists){ document.getElementById('chatBox').innerHTML="<p style='text-align:center;color:#999;padding:20px'>Conversation introuvable.<br>Elle a peut-être été supprimée.</p>"; return; }
+var conv = snap.data();
+var autreNom = (conv.nomAutre && conv.nomAutre[currentUser.uid]) || conv.autreNom || 'Vendeur';
+document.getElementById('nomChat').innerText = autreNom;
+document.getElementById('statutChat').innerText = "à propos de: " + (conv.produitNom || '') + " • Firebase 🔥";
+document.getElementById('avatarHeader').innerText = autreNom.charAt(0).toUpperCase();
+}catch(e){ console.log(e); }
 }
 var unsub = null;
 function ecouterMessages(){
-  if(unsub) unsub();
-  unsub = firebase.firestore().collection("conversations").doc(convId).collection("messages").orderBy("date","asc").onSnapshot(function(snap){
-    var html="";
-    snap.forEach(function(d){
-      var m=d.data();
-      var isMe = m.senderUid===currentUser.uid;
-      var classe = isMe ? 'msg-moi' : 'msg-lui';
-      var contenu="";
-      if(m.txt) contenu += m.txt + "<br>";
-      if(m.type==='image') contenu += '<img src="'+m.fichier+'">';
-      if(m.type==='video') contenu += '<video src="'+m.fichier+'" controls></video>';
-      var heure = m.date && m.date.toDate ? m.date.toDate().toLocaleTimeString().slice(0,5) : '';
-      html += '<div class="msg '+classe+'">'+contenu+'<div class="msg-heure">'+heure+'</div></div>';
-    });
-    document.getElementById('chatBox').innerHTML = html || "<p style='text-align:center;color:#999;padding:20px'>Dis bonjour Boss 👋</p>";
-    document.getElementById('chatBox').scrollTop = document.getElementById('chatBox').scrollHeight;
-  });
+if(unsub) unsub();
+unsub = firebase.firestore().collection("conversations").doc(convId).collection("messages").orderBy("date","asc").onSnapshot(function(snap){
+var html="";
+snap.forEach(function(d){
+var m=d.data();
+var isMe = m.senderUid===currentUser.uid;
+var classe = isMe ? 'msg-moi' : 'msg-lui';
+var contenu="";
+if(m.txt) contenu += m.txt + "<br>";
+if(m.type==='image') contenu += '<img src="'+m.fichier+'">';
+if(m.type==='video') contenu += '<video src="'+m.fichier+'" controls></video>';
+var heure = m.date && m.date.toDate ? m.date.toDate().toLocaleTimeString().slice(0,5) : '';
+html += '<div class="msg '+classe+'">'+contenu+'<div class="msg-heure">'+heure+'</div></div>';
+});
+document.getElementById('chatBox').innerHTML = html || "<p style='text-align:center;color:#999;padding:20px'>Dis bonjour 👋</p>";
+document.getElementById('chatBox').scrollTop = document.getElementById('chatBox').scrollHeight;
+});
 }
 async function envoyerMsg(){
-  var txt = document.getElementById('inputMsg').value.trim();
-  if(!txt) return;
-  document.getElementById('inputMsg').value='';
-  try{
-    await firebase.firestore().collection("conversations").doc(convId).collection("messages").add({ txt: txt, senderUid: currentUser.uid, senderEmail: currentUser.email, date: firebase.firestore.FieldValue.serverTimestamp() });
-    await firebase.firestore().collection("conversations").doc(convId).update({ lastMsg: txt, lastUpdate: firebase.firestore.FieldValue.serverTimestamp() });
-  }catch(e){ alert("❌ Erreur Boss: "+e.message); }
+var txt = document.getElementById('inputMsg').value.trim();
+if(!txt) return;
+document.getElementById('inputMsg').value='';
+try{
+await firebase.firestore().collection("conversations").doc(convId).collection("messages").add({ txt: txt, senderUid: currentUser.uid, senderEmail: currentUser.email, date: firebase.firestore.FieldValue.serverTimestamp() });
+await firebase.firestore().collection("conversations").doc(convId).set({ lastMsg: txt, lastUpdate: firebase.firestore.FieldValue.serverTimestamp() }, {merge:true});
+}catch(e){ console.log("Erreur chat:", e.message); }
 }
 document.addEventListener('DOMContentLoaded', function(){
-  try{
-    var firebaseConfig = { apiKey: "AIzaSyABZxbjq1HXEJq7PoKpXvUKBQFjrDZBJrQ", authDomain: "farmchain-tg.firebaseapp.com", databaseURL: "https://farmchain-tg-default-rtdb.europe-west1.firebasedatabase.app", projectId: "farmchain-tg", storageBucket: "farmchain-tg.firebasestorage.app", messagingSenderId: "602624234480", appId: "1:602624234480:web:536e4d61780d13bd630335" };
-    if(!firebase.apps.length){ firebase.initializeApp(firebaseConfig); }
-  }catch(e){}
-  firebase.auth().onAuthStateChanged(function(user){
-    if(!user){ window.location.href="login.html"; return; }
-    currentUser=user;
-    chargerHeader();
-    ecouterMessages();
-  });
-  document.getElementById('inputMsg').addEventListener('keyup', function(e){ if(e.key==='Enter') envoyerMsg(); });
-  document.getElementById('fileInput').onchange = function(e){
-    var file = e.target.files[0];
-    if(!file) return;
-    var reader = new FileReader();
-    reader.onload = function(ev){
-      var type = file.type.startsWith('image/') ? 'image' : 'video';
-      var data = ev.target.result;
-      if(type==='image'){
-        var img = new Image();
-        img.onload = async function(){
-          var canvas=document.createElement('canvas');
-          var max=600; var w=img.width,h=img.height;
-          if(w>h){ if(w>max){ h=h*max/w; w=max; } } else { if(h>max){ w=w*max/h; h=max; } }
-          canvas.width=w; canvas.height=h; canvas.getContext('2d').drawImage(img,0,0,w,h);
-          data=canvas.toDataURL('image/jpeg',0.6);
-          await firebase.firestore().collection("conversations").doc(convId).collection("messages").add({ txt: '', type: type, fichier: data, senderUid: currentUser.uid, date: firebase.firestore.FieldValue.serverTimestamp() });
-          await firebase.firestore().collection("conversations").doc(convId).update({ lastMsg: '📷 Photo', lastUpdate: firebase.firestore.FieldValue.serverTimestamp() });
-        };
-        img.src = ev.target.result;
-        return;
-      }
-      firebase.firestore().collection("conversations").doc(convId).collection("messages").add({ txt: '', type: type, fichier: data, senderUid: currentUser.uid, date: firebase.firestore.FieldValue.serverTimestamp() });
-    };
-    reader.readAsDataURL(file);
-    e.target.value='';
-  };
+try{
+var firebaseConfig = { apiKey: "AIzaSyABZxbjq1HXEJq7PoKpXvUKBQFjrDZBJrQ", authDomain: "farmchain-tg.firebaseapp.com", databaseURL: "https://farmchain-tg-default-rtdb.europe-west1.firebasedatabase.app", projectId: "farmchain-tg", storageBucket: "farmchain-tg.firebasestorage.app", messagingSenderId: "602624234480", appId: "1:602624234480:web:536e4d61780d13bd630335" };
+if(!firebase.apps.length){ firebase.initializeApp(firebaseConfig); }
+}catch(e){}
+firebase.auth().onAuthStateChanged(function(user){
+if(!user){ window.location.href="login.html"; return; }
+currentUser=user; chargerHeader(); ecouterMessages();
+});
+document.getElementById('inputMsg').addEventListener('keyup', function(e){ if(e.key==='Enter') envoyerMsg(); });
+document.getElementById('fileInput').onchange = function(e){
+var file = e.target.files[0]; if(!file) return;
+var reader = new FileReader();
+reader.onload = function(ev){
+var type = file.type.startsWith('image/') ? 'image' : 'video';
+var data = ev.target.result;
+if(type==='image'){
+var img = new Image();
+img.onload = async function(){
+var canvas=document.createElement('canvas'); var max=600; var w=img.width,h=img.height;
+if(w>h){ if(w>max){ h=h*max/w; w=max; } } else { if(h>max){ w=w*max/h; h=max; } }
+canvas.width=w; canvas.height=h; canvas.getContext('2d').drawImage(img,0,0,w,h);
+data=canvas.toDataURL('image/jpeg',0.6);
+await firebase.firestore().collection("conversations").doc(convId).collection("messages").add({ txt: '', type: type, fichier: data, senderUid: currentUser.uid, date: firebase.firestore.FieldValue.serverTimestamp() });
+await firebase.firestore().collection("conversations").doc(convId).set({ lastMsg: '📷 Photo', lastUpdate: firebase.firestore.FieldValue.serverTimestamp() }, {merge:true});
+};
+img.src = ev.target.result; return;
+}
+firebase.firestore().collection("conversations").doc(convId).collection("messages").add({ txt: '', type: type, fichier: data, senderUid: currentUser.uid, date: firebase.firestore.FieldValue.serverTimestamp() });
+};
+reader.readAsDataURL(file); e.target.value='';
+};
 });
 </script>
 <script src="trad-global.js"></script>
