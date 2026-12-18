@@ -4,11 +4,24 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Docteur IA - FARMCHAIN</title>
 <style>
-:root{--vert:#2E7D32;--gris:#F0F2F5;--orange:#FF9800} body{font-family:'Segoe UI',Arial;background:var(--gris);margin:0;padding-bottom:90px}.header{background:var(--vert);color:white;padding:12px 15px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100}.header a{color:white;text-decoration:none;font-size:22px}.card{background:white;margin:10px;padding:15px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)}.btn{width:100%;padding:14px;border:none;border-radius:10px;font-weight:bold;cursor:pointer;margin-top:10px}.btn-vert{background:var(--vert);color:white}.btn-orange{background:var(--orange);color:white}.preview{width:100%;border-radius:12px;margin-top:10px;max-height:300px;object-fit:cover;display:none}.result{background:#E8F5E9;padding:12px;border-radius:10px;margin-top:12px;border-left:4px solid var(--vert);display:none}.hist-item{background:white;margin:8px 10px;padding:12px;border-radius:10px;display:flex;gap:10px;align-items:center}
-/* BOTTOM NAV PRO */
+:root{--vert:#2E7D32;--gris:#F0F2F5;--orange:#FF9800}
+body{font-family:'Segoe UI',Arial;background:var(--gris);margin:0;padding-bottom:90px}
+.header{background:var(--vert);color:white;padding:12px 15px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100}
+.header a{color:white;text-decoration:none;font-size:22px}
+.card{background:white;margin:10px;padding:15px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)}
+.btn{width:100%;padding:14px;border:none;border-radius:10px;font-weight:bold;cursor:pointer;margin-top:10px}
+.btn-vert{background:var(--vert);color:white}
+.btn-orange{background:var(--orange);color:white}
+.preview{width:100%;border-radius:12px;margin-top:10px;max-height:300px;object-fit:cover;display:none}
+.result{background:#E8F5E9;padding:12px;border-radius:10px;margin-top:12px;border-left:4px solid var(--vert);display:none;white-space:pre-line;font-size:13px;line-height:1.5}
+.hist-item{background:white;margin:8px 10px;padding:12px;border-radius:10px;display:flex;gap:10px;align-items:center}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{background:#E8F5E9;border:1px solid #2E7D32;color:#2E7D32;padding:8px 12px;border-radius:20px;font-size:12px;font-weight:bold;cursor:pointer}
+.photo-choice{padding:8px 12px;margin:4px;border:1px solid #2E7D32;border-radius:20px;background:#E8F5E9;font-weight:bold;cursor:pointer}
 .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:space-around;padding:6px 0 10px 0;border-top:1px solid #ddd;z-index:1000;box-shadow:0 -2px 10px rgba(0,0,0,0.08)}
-.nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#666;font-size:11px;font-weight:500;flex:1}
-.nav-item.active{color:var(--vert)}.nav-item svg{width:26px;height:26px}.nav-live::after{content:'';position:absolute;top:-1px;right:18px;width:8px;height:8px;background:#FF0000;border-radius:50%;border:2px solid white;animation:blinkLive 1s infinite}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#666;font-size:11px;font-weight:500;flex:1;position:relative}
+.nav-item svg{width:26px;height:26px}
+.nav-live::after{content:'';position:absolute;top:-1px;right:18px;width:8px;height:8px;background:#FF0000;border-radius:50%;border:2px solid white;animation:blinkLive 1s infinite}
 @keyframes blinkLive{0%{opacity:1}50%{opacity:0.3}100%{opacity:1}}
 </style>
 </head>
@@ -16,131 +29,211 @@
 <div class="header"><a href="index.html">←</a><b>🩺 Docteur IA Farmchain</b></div>
 
 <div class="card">
-<h3 style="margin:0 0 10px">📷 Diagnostique ta plante ou annimale malade</h3>
-<p style="font-size:13px;color:#666">Prends une photo de ta plante ou annimal malade, notre IA va analyser!</p>
-<button class="btn btn-vert" onclick="document.getElementById('fileInput').click()">📷 Prendre photo</button>
+<h3 style="margin:0 0 10px">📷 Diagnostique ta plante ou ton animal malade</h3>
+<p style="font-size:13px;color:#666">Prends une photo, puis précise ce que c'est et le symptôme. Le diagnostic sera basé sur ta description.</p>
+<button class="btn btn-vert" onclick="document.getElementById('fileInput').click()">📷 Prendre une photo</button>
 <input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none" onchange="analyserImage(this)">
 <img id="preview" class="preview">
-<div id="loading" style="display:none;text-align:center;padding:20px">🔍 Analyse IA en cours... ⏳</div>
+<div id="loading" style="display:none;text-align:center;padding:20px">🔍 Analyse en cours...</div>
 <div id="result" class="result"></div>
 <button id="btnSave" class="btn btn-orange" style="display:none" onclick="sauverDiag()">💾 Sauver</button>
 </div>
 
 <div class="card">
 <h3>📝 Ou décris le problème</h3>
-<textarea id="descInput" placeholder="Ex: Mes feuilles de tomates jaunissent, avec des taches noires..." style="width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;height:80px"></textarea>
-<button class="btn btn-vert" onclick="analyserTexte()">🔍 Analyser texte</button>
+<div class="quick">
+<button class="chip" onclick="remplirTexte('Mes feuilles de maïs jaunissent')">🌽 Maïs jaunit</button>
+<button class="chip" onclick="remplirTexte('Mes feuilles de tomate ont des taches noires')">🍅 Tomate taches</button>
+<button class="chip" onclick="remplirTexte('Mes poulets ne mangent plus et toussent')">🐔 Poulets toussent</button>
+<button class="chip" onclick="remplirTexte('Ma chèvre a la diarrhée')">🐐 Chèvre diarrhée</button>
+<button class="chip" onclick="remplirTexte('Mes feuilles de manioc ont des mosaïques')">🍠 Manioc mosaïque</button>
+<button class="chip" onclick="remplirTexte('Mon bœuf a de la fièvre')">🐄 Bœuf fièvre</button>
+</div>
+<textarea id="descInput" placeholder="Ex : Mes feuilles de tomates jaunissent, avec des taches noires..." style="width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;height:80px;box-sizing:border-box"></textarea>
+<button class="btn btn-vert" onclick="analyserTexte()">🔍 Analyser le texte</button>
 <div id="resultTexte" class="result"></div>
 </div>
 
 <div style="padding:10px 15px;display:flex;justify-content:space-between;align-items:center"><h3>📜 Historique</h3><span id="countHist" style="font-size:12px;color:#666">0</span></div>
-<div id="historique">Chargement... ⏳</div>
+<div id="historique"></div>
 
 <div class="bottom-nav">
 <a href="index.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Accueil</span></a>
-<a href="communautés.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="18" cy="10" r="2"/><path d="M16 20a4 4 0 0 1 5 0"/></svg><span>Communautés</span></a>
+<a href="communautes.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="18" cy="10" r="2"/><path d="M16 20a4 4 0 0 1 5 0"/></svg><span>Communautés</span></a>
 <a href="live.html" class="nav-item nav-live"><svg viewBox="0 0 24 24" fill="none" stroke="#FF0000" stroke-width="2"><circle cx="12" cy="12" r="3" fill="#FF0000"/><circle cx="12" cy="12" r="8" stroke-opacity="0.5"/></svg><span style="color:#FF0000;font-weight:800">Live</span></a>
 <a href="deposer.html" class="nav-item"><svg viewBox="0 0 24 24" fill="#2E7D32"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8" stroke="white" stroke-width="2" stroke-linecap="round"/></svg><span>Vendre</span></a>
 <a href="profil.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><span>Profil</span></a>
 </div>
 
-<script type="module">
-import { auth, db, collection, addDoc, query, where, orderBy, onSnapshot, serverTimestamp, onAuthStateChanged } from './firebase.js';
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="global.js"></script>
+<script src="skeleton.js"></script>
 
-let currentUser=null;
-let lastAnalyse={type:'', data:'', result:''};
+<script>
+let currentUser = null;
+let lastAnalyse = {type:'', data:'', result:''};
+let db = null, auth = null;
 
-onAuthStateChanged(auth, user=>{
-  if(!user){ window.location.href="login.html"; return; }
-  currentUser=user;
-  chargerHist();
-});
+function normaliser(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’'`]/g,' ').toLowerCase(); }
+function remplirTexte(t){ document.getElementById('descInput').value = t; analyserTexte(); }
 
-window.analyserImage=function(input){
-  let file=input.files[0]; if(!file) return;
-  let reader=new FileReader();
-  reader.onload=e=>{
-    let base64=e.target.result;
-    document.getElementById('preview').src=base64;
-    document.getElementById('preview').style.display='block';
-    document.getElementById('loading').style.display='block';
-    document.getElementById('result').style.display='none';
-    document.getElementById('btnSave').style.display='none';
-    setTimeout(()=>{
-      document.getElementById('loading').style.display='none';
-      // IA SIMULÉE BOSS - tu pourras brancher vraie IA Boss après
-      let diag="🔍 Diagnostic IA:\n\n🌿 Maladie probable: Mildiou (85%)\n\n💊 Traitement:\n- Retire feuilles atteintes\n- Pulvérise bouillie bordelaise\n- Arrose au pied pas sur feuilles\n\n⏰ Urgence: Moyenne - traite dans 2 jours";
-      document.getElementById('result').innerText=diag;
-      document.getElementById('result').style.display='block';
-      document.getElementById('btnSave').style.display='block';
-      lastAnalyse={type:'image', data: compress(base64), result: diag};
-    },2000);
+function diagnostiquer(q){
+  var t = normaliser(q);
+  if(t.includes('poulet') || t.includes('poule') || t.includes('poussin')){
+    if(t.includes('touss') || t.includes('eternu') || t.includes('respir') || t.includes('mange plus') || t.includes('mange pas')) return "🔍 Diagnostic :\n\n🐔 Maladie probable : Maladie respiratoire (Coryza / Newcastle début) - 80%\n\n💊 Traitement :\n- Isole les poulets malades tout de suite\n- Eau propre + ail écrasé + citron\n- Nettoie le poulailler, pas d'humidité\n- Si plus de 2 jours : vaccin Newcastle + antibiotique vétérinaire\n\n⏰ Urgence : Haute si tête qui tourne, paralysie, beaucoup de morts → vétérinaire vite.";
+    if(t.includes('diarrhee') || t.includes('diarrh') || t.includes('selles')) return "🔍 Diagnostic :\n\n🐔 Maladie probable : Coccidiose / Diarrhée - 85%\n\n💊 Traitement :\n- Eau propre + charbon + feuilles de moringa\n- Change la litière, sèche\n- Anticoccidien en pharmacie vétérinaire\n- Pas de nourriture pourrie\n\n⏰ Urgence : Moyenne - si sang dans les selles → vétérinaire aujourd'hui.";
+    return "🔍 Diagnostic :\n\n🐔 Poulets\nDis-moi : ils toussent ? Ils mangent ? Diarrhée ? Depuis quand ?";
   }
-  reader.readAsDataURL(file);
+  if(t.includes('chevre') || t.includes('mouton') || t.includes('boeuf') || t.includes('vache') || t.includes('brebis')){
+    if(t.includes('diarrhee') || t.includes('diarrh')) return "🔍 Diagnostic :\n\n🐐 Maladie probable : Vers / Parasites internes - 85%\n\n💊 Traitement :\n- Vermifuge (Albendazole) selon le poids\n- Eau propre + sel + feuilles de papaye\n- Ne laisse pas boire dans de l'eau sale\n\n⏰ Urgence : Moyenne - si diarrhée + sang → vétérinaire.";
+    if(t.includes('fievre') || t.includes('chaud') || t.includes('ne mange')) return "🔍 Diagnostic :\n\n🐄 Maladie probable : Fièvre / Infection - 80%\n\n💊 Traitement :\n- Mets l'animal à l'ombre, eau fraîche\n- Vérifie les tiques, enlève-les\n- Si fièvre plus de 2 jours → vétérinaire, peut être PPR / Fièvre aphteuse\n\n⚠️ Ne donne pas d'antibiotique au hasard.";
+    return "🔍 Diagnostic :\n\n🐐 Animal\nDiarrhée ? Fièvre ? Il mange ? Il tousse ? Dis-moi.";
+  }
+  if(t.includes('mais')){
+    if(t.includes('jaun')) return "🔍 Diagnostic :\n\n🌽 Maladie probable : Manque d'azote / Chenilles - 80%\n\n💊 Traitement :\n- Engrais NPK / urée petite dose\n- Vérifie les feuilles : si trous = chenilles → neem + savon\n- Arrose le matin, pas le soir\n- Bine autour pour aérer";
+    if(t.includes('tache') || t.includes('noir') || t.includes('brun')) return "🔍 Diagnostic :\n\n🌽 Maladie probable : Helminthosporiose (taches) - 85%\n\n💊 Traitement :\n- Enlève les feuilles très malades\n- Ne mouille pas les feuilles, arrose au pied\n- Fongicide à base de cuivre si ça s'étend\n- Rotation : ne replante pas maïs au même endroit";
+    return "🔍 Diagnostic :\n\n🌽 Maïs\nFeuilles jaunes ? Taches ? Trous ? Dis-moi.";
+  }
+  if(t.includes('tomate')){
+    if(t.includes('tache') || t.includes('noir') || t.includes('jaun')) return "🔍 Diagnostic :\n\n🍅 Maladie probable : Mildiou / Alternariose - 85%\n\n💊 Traitement :\n- Retire les feuilles atteintes\n- Pulvérise bouillie bordelaise\n- Arrose au pied, pas sur les feuilles\n\n⏰ Urgence : Moyenne - traite dans 2 jours";
+    return "🔍 Diagnostic :\n\n🍅 Tomate\nTaches noires ? Feuilles qui fanent ? Fruits pourris ?";
+  }
+  if(t.includes('manioc')){
+    if(t.includes('mosaique') || t.includes('jaune') || t.includes('frise')) return "🔍 Diagnostic :\n\n🍠 Maladie probable : Mosaïque du manioc (virus) - 90%\n\n💊 Traitement :\n- Arrache les plants très malades, brûle-les\n- Prends des boutures saines pour replanter\n- Lutte contre les mouches blanches (neem)\n- Pas de remède pour un virus, prévention seulement";
+    return "🔍 Diagnostic :\n\n🍠 Manioc\nFeuilles mosaïque ? Pourriture ? Dis-moi.";
+  }
+  return "🔍 Diagnostic :\n\n📝 Analyse : \"" + q.slice(0,80) + "\"\n\n🌿 Cause probable : Carence azote + arrosage excessif\n\n💊 Solution :\n- Apport compost\n- Réduis l'arrosage\n- Vérifie le drainage\n\nDis-moi : c'est quelle plante / animal ? Symptôme principal ?";
 }
 
-window.analyserTexte=function(){
-  let txt=document.getElementById('descInput').value.trim();
-  if(!txt) return alert("Décris le problème 🙏");
-  document.getElementById('resultTexte').innerText="🔍 Analyse... ⏳";
-  document.getElementById('resultTexte').style.display='block';
-  setTimeout(async ()=>{
-    let diag=`🔍 Diagnostic texte:\n\n📝 Analyse: "${txt.slice(0,50)}..."\n\n🌿 Cause probable: Carence azote + arrosage excessif\n\n💊 Solution:\n- Apport compost\n- Réduit arrosage\n- Vérifie drainage`;
-    document.getElementById('resultTexte').innerText=diag;
-    lastAnalyse={type:'texte', data: txt, result: diag};
-    // auto save Boss
-    await sauverDiagAuto(txt, diag);
-  },1500);
+function demarrer(){
+  if(typeof firebase === 'undefined') return;
+  db = firebase.firestore(); auth = firebase.auth();
+  auth.onAuthStateChanged(function(user){
+    if(!user){ window.location.href = "login.html"; return; }
+    currentUser = user; chargerHist();
+  });
 }
+demarrer();
+
+window.analyserImage = function(input){
+  let file = input.files[0]; if(!file) return;
+  let reader = new FileReader();
+  reader.onload = function(e){
+    let base64 = e.target.result;
+    document.getElementById('preview').src = base64;
+    document.getElementById('preview').style.display = 'block';
+    document.getElementById('loading').style.display = 'none';
+    let res = document.getElementById('result');
+    res.style.display = 'block';
+    res.innerHTML = "📸 <b>Photo reçue.</b><br><br>Je ne peux pas voir la photo tout seul, dis-moi ce que c'est :<br><br>" +
+      "<button class='photo-choice' onclick=\"photoChoisir('tomate')\">🍅 Tomate</button>" +
+      "<button class='photo-choice' onclick=\"photoChoisir('mais')\">🌽 Maïs</button>" +
+      "<button class='photo-choice' onclick=\"photoChoisir('manioc')\">🍠 Manioc</button>" +
+      "<button class='photo-choice' onclick=\"photoChoisir('poulet')\">🐔 Poulet</button>" +
+      "<button class='photo-choice' onclick=\"photoChoisir('chevre')\">🐐 Chèvre</button>" +
+      "<button class='photo-choice' onclick=\"photoChoisir('boeuf')\">🐄 Bœuf</button>";
+    document.getElementById('btnSave').style.display = 'none';
+    window._photoBase64 = base64;
+  };
+  reader.readAsDataURL(file);
+};
+
+window.photoChoisir = function(quoi){
+  var symptome = prompt("C'est un(e) " + quoi + ".\n\nQuel symptôme tu vois ?\nEx : feuilles jaunes, taches noires, toux, diarrhée, etc.");
+  if(!symptome) return;
+  var question = quoi + " " + symptome;
+  var diag = diagnostiquer(question);
+  document.getElementById('result').innerText = "📸 Photo + \"" + question + "\"\n\n" + diag;
+  document.getElementById('btnSave').style.display = 'block';
+  lastAnalyse = {type:'image', data: window._photoBase64 || "", result: diag};
+};
+
+window.analyserTexte = function(){
+  let txt = document.getElementById('descInput').value.trim();
+  if(!txt) return alert("Décris le problème");
+  document.getElementById('resultTexte').innerText = "🔍 Analyse...";
+  document.getElementById('resultTexte').style.display = 'block';
+  setTimeout(async function(){
+    let diag = diagnostiquer(txt);
+    document.getElementById('resultTexte').innerText = diag;
+    lastAnalyse = {type:'texte', data: txt, result: diag};
+    await sauverDiagAuto(txt, diag);
+  }, 800);
+};
 
 function compress(b64){
-  return new Promise(res=>{
-    let img=new Image(); img.onload=()=>{
-      let c=document.createElement('canvas'); let max=600; let w=img.width,h=img.height;
-      if(w>h){ if(w>max){ h=h*max/w; w=max; } } else { if(h>max){ w=w*max/h; h=max; } }
-      c.width=w; c.height=h; c.getContext('2d').drawImage(img,0,0,w,h);
+  return new Promise(function(res){
+    let img = new Image();
+    img.onload = function(){
+      let c = document.createElement('canvas');
+      let max = 600, w = img.width, h = img.height;
+      if(w > h){ if(w > max){ h = h*max/w; w = max; } }
+      else { if(h > max){ w = w*max/h; h = max; } }
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
       res(c.toDataURL('image/jpeg',0.5));
-    }; img.src=b64;
+    };
+    img.onerror = function(){ res(''); };
+    img.src = b64;
   });
 }
 
-window.sauverDiag=async function(){
+window.sauverDiag = async function(){
   if(!lastAnalyse.result) return;
   await sauverDiagAuto(lastAnalyse.data, lastAnalyse.result);
-  alert("✅ Diagnostic sauvé  🔥");
-  document.getElementById('btnSave').style.display='none';
-}
+  alert("Diagnostic sauvé");
+  document.getElementById('btnSave').style.display = 'none';
+};
 
 async function sauverDiagAuto(data, result){
   try{
-    let imgData = lastAnalyse.type==='image'? (await compress(document.getElementById('preview').src) || '') : '';
-    await addDoc(collection(db,"diagnostics"),{
+    if(!currentUser || !db) return;
+    let imgData = '';
+    if(lastAnalyse.type === 'image' && document.getElementById('preview').src){
+      imgData = await compress(document.getElementById('preview').src);
+    }
+    await db.collection("diagnostics").add({
       uid: currentUser.uid,
       email: currentUser.email,
-      type: lastAnalyse.type||'texte',
+      type: lastAnalyse.type || 'texte',
       image: imgData,
-      description: typeof data==='string' && data.length<500? data : (lastAnalyse.type==='texte'? data : ''),
+      description: (lastAnalyse.type === 'texte' ? data : ''),
       resultat: result,
-      date: serverTimestamp()
+      date: firebase.firestore.FieldValue.serverTimestamp()
     });
-  }catch(e){ console.log("Erreur save", e); }
+  }catch(e){ console.log("Erreur sauvegarde", e); }
 }
 
 function chargerHist(){
-  const q=query(collection(db,"diagnostics"), where("uid","==", currentUser.uid), orderBy("date","desc"));
-  onSnapshot(q, snap=>{
-    let div=document.getElementById('historique');
-    document.getElementById('countHist').innerText=snap.size+" diag";
-    if(snap.empty){ div.innerHTML="<p style='text-align:center;color:#999;padding:20px'>Aucun historique - Fais ton 1er diag!</p>"; return; }
-    div.innerHTML="";
-    snap.forEach(d=>{
-      let diag=d.data();
-      let date = diag.date?.toDate? diag.date.toDate().toLocaleDateString() : '';
-      div.innerHTML+=`<div class="hist-item"><div style="width:50px;height:50px;border-radius:8px;background:#E8F5E9;overflow:hidden;flex-shrink:0">${diag.image? `<img src="${diag.image}" style="width:100%;height:100%;object-fit:cover">` : '🩺'}</div><div style="flex:1"><b style="font-size:13px">${diag.type==='image'?'📷 Photo':'📝 Texte'} • ${date}</b><div style="font-size:12px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${diag.resultat.slice(0,60)}...</div></div><div style="color:var(--vert);font-weight:bold">✓</div></div>`;
+  if(!db || !currentUser) return;
+  if(window.SkeletonBoss) window.SkeletonBoss.show('historique', 3, 'liste');
+  db.collection("diagnostics").where("uid","==",currentUser.uid).orderBy("date","desc").onSnapshot(function(snap){
+    let div = document.getElementById('historique');
+    document.getElementById('countHist').innerText = snap.size + " diag";
+    if(window.SkeletonBoss) window.SkeletonBoss.hide('historique');
+    if(snap.empty){ div.innerHTML = "<p style='text-align:center;color:#999;padding:20px'>Aucun historique - Fais ton premier diagnostic.</p>"; return; }
+    div.innerHTML = "";
+    snap.forEach(function(d){
+      let diag = d.data();
+      let date = diag.date && diag.date.toDate ? diag.date.toDate().toLocaleDateString() : '';
+      let item = document.createElement('div'); item.className = 'hist-item';
+      let imgBox = document.createElement('div');
+      imgBox.style.cssText = "width:50px;height:50px;border-radius:8px;background:#E8F5E9;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center";
+      if(diag.image){ let im = document.createElement('img'); im.src = diag.image; im.style.cssText = "width:100%;height:100%;object-fit:cover"; imgBox.appendChild(im); }
+      else { imgBox.textContent = '🩺'; }
+      let txtBox = document.createElement('div'); txtBox.style.flex = '1';
+      let b = document.createElement('b'); b.style.fontSize = '13px'; b.textContent = (diag.type === 'image' ? '📷 Photo' : '📝 Texte') + ' • ' + date;
+      let small = document.createElement('div'); small.style.cssText = "font-size:12px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"; small.textContent = (diag.resultat || '').slice(0,60) + '...';
+      txtBox.appendChild(b); txtBox.appendChild(small);
+      let check = document.createElement('div'); check.style.cssText = "color:var(--vert);font-weight:bold"; check.textContent = '✓';
+      item.appendChild(imgBox); item.appendChild(txtBox); item.appendChild(check);
+      div.appendChild(item);
     });
   });
 }
 </script>
-<script type="module" src="trad-global.js"></script>
+<script src="trad-global.js"></script>
 </body>
 </html>
