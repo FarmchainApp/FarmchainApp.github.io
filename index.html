@@ -494,7 +494,7 @@ function creerCarte(n) {
 
   const action = el('div', { style: 'padding:0 8px 8px 8px' });
   if (sponsor) action.append(el('div', { class: 'statut-boost', text: `✅ Boosté ${calculerRestant(n.raw)}`.trim() }));
-  else { const b = el('button', { class: 'btn-boost', type: 'button', text: '🚀 Booster 500F/24h' }); b.dataset.boost = '1'; action.append(b); }
+  else { const b = el('button', { class: 'btn-boost', type: 'button', text: '🚀 Booster' }); b.dataset.boost = '1'; action.append(b); }
   carte.append(action);
   return carte;
 }
