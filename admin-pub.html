@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>ADMIN PUB</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<style>
+body{font-family:Arial;background:#F0F2F5;padding:15px;padding-bottom:90px}
+.card{background:white;padding:15px;margin:12px 0;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.08)}
+input,select,textarea{width:100%;padding:12px;margin:8px 0;border:1px solid #ddd;border-radius:8px;box-sizing:border-box}
+button{width:100%;padding:12px;border:none;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:8px}
+.btn-o{background:#FF9800;color:white}.btn-v{background:#2E7D32;color:white}.btn-b{background:#1976D2;color:white}.btn-r{background:#D32F2F;color:white}
+.preview{padding:12px;border-radius:12px;color:white;display:flex;align-items:center;gap:10px;margin-top:10px}
+</style>
+</head>
+<body>
+<h1 style="text-align:center;color:#2E7D32">🚀 PUBS FARMCHAIN</h1>
+<div class="card">
+<h3>📢 Bannière Pub</h3>
+<input id="b_titre" placeholder="Titre ex: Promo Engrais">
+<input id="b_desc" placeholder="Description ex: -20% ce week-end">
+<input id="b_emoji" placeholder="Emoji" value="🔥">
+<input type="color" id="b_couleur" value="#FF9800">
+<select id="b_duree"><option value="24">24h - 500F</option><option value="72">72h - 1200F</option><option value="168">7j - 2500F</option></select>
+<button class="btn-o" onclick="publierBanniere()">✅ Activer Bannière</button>
+<div id="previewBanniere"></div>
+<button class="btn-r" onclick="supprimerBanniere()">❌ Supprimer Bannière</button>
+</div>
+<div class="card">
+<h3>⭐ Booster Annonce</h3>
+<select id="selectAnnonce"><option>Chargement Boss... ⏳</option></select>
+<select id="dureeBoost"><option value="24">24h - 500F</option><option value="72">72h - 1200F</option></select>
+<button class="btn-v" onclick="boosterSelection()">🚀 Activer Boost</button>
+<button class="btn-r" onclick="retirer('sponsor')">Retirer Sponsor</button>
+<select id="dureeVedette"><option value="24">24h - 1000F</option><option value="72">72h - 2400F</option></select>
+<button class="btn-o" onclick="activerVedette()">⭐ Activer Vedette Carrousel</button>
+<button class="btn-r" onclick="retirer('vedette')">Retirer Vedette</button>
+<div id="listeBoost" style="margin-top:10px;font-size:12px">Chargement Boss...</div>
+<div id="listeVedette" style="margin-top:10px;font-size:12px"></div>
+</div>
+<div class="card">
+<h3>🔔 Notif à Tous</h3>
+<input id="push_titre" placeholder="Titre notif ex: Promo!">
+<textarea id="push_msg" placeholder="Message ex: Tomates dispo à Lomé"></textarea>
+<button class="btn-b" onclick="envoyerPushTous()">📨 Activer Notifications</button>
+<div id="logPush" style="font-size:12px;margin-top:10px"></div>
+</div>
+<a href="qg.html" style="display:block;text-align:center;margin-top:15px;text-decoration:none;background:#222;color:white;padding:12px;border-radius:8px">← Retour QG Boss</a>
+<script>
+var UID_BOSS = "HaiEvM9Zohf6hSKb31N2nnVFRon2";
+var CODE_BOSS = "70139555";
+var annonces = [];
+function esc(t){ return String(t).replace(/[&<>"']/g, function(c){ return '&#'+c.charCodeAt(0)+';'; }); }
+function actifs(titre, champ, fin){
+  var l = annonces.filter(function(a){ return a[champ] && (champ==='sponsorise' ? (!a[fin] || Date.now()<a[fin]) : a[fin]>Date.now()); });
+  return '<b>'+titre+':</b><br>'+(l.length ? l.map(function(a){ return esc(a.produit||a.nom||a.idDoc)+' (fin : '+(a[fin] ? new Date(a[fin]).toLocaleString('fr-FR') : 'sans date')+')'; }).join('<br>') : 'Aucun');
+}
+function refreshSelect(){
+  var sel = document.getElementById('selectAnnonce');
+  var choisi = sel.value;
+  sel.innerHTML = annonces.length ? annonces.map(function(a){ return '<option value="'+esc(a.idDoc||a.id)+'">'+esc(a.produit||a.nom||'')+' - '+esc(a.prix||0)+'F</option>'; }).join('') : '<option>Aucune annonce</option>';
+  if(annonces.some(function(a){ return a.idDoc===choisi; })) sel.value = choisi;
+  document.getElementById('listeBoost').innerHTML = actifs('Sponsor actifs','sponsorise','expire');
+  document.getElementById('listeVedette').innerHTML = actifs('Vedette actifs','vedette','expireVedette');
+}
+async function publierBanniere(){
+  var titre = document.getElementById('b_titre').value || 'Promo FARMCHAIN';
+  var desc = document.getElementById('b_desc').value || 'Offre spéciale';
+  var emoji = document.getElementById('b_emoji').value || '🔥';
+  var couleur = document.getElementById('b_couleur').value;
+  var duree = parseInt(document.getElementById('b_duree').value);
+  var b = { titre: titre, desc: desc, emoji: emoji, couleur: couleur, expire: Date.now()+duree*3600000, active: true, createdAt: Date.now() };
+  try{
+    await firebase.firestore().collection("config").doc("bannierePub").set(b);
+    try{ localStorage.setItem('bannierePub', JSON.stringify(b)); }catch(e){}
+    document.getElementById('previewBanniere').innerHTML = '<div class="preview" style="background:'+couleur+'"><span style="font-size:25px">'+emoji+'</span><div><b>'+titre+'</b><div style="font-size:11px">'+desc+'</div></div></div>';
+    alert('✅ Bannière activée Boss! Tout le monde la verra Boss sur index.html!');
+  }catch(e){ alert('❌ Erreur Boss: '+e.message); }
+}
+async function supprimerBanniere(){
+  try{
+    await firebase.firestore().collection("config").doc("bannierePub").delete();
+    try{ localStorage.removeItem('bannierePub'); }catch(e){}
+    document.getElementById('previewBanniere').innerHTML='';
+    alert('Bannière supprimée Boss!');
+  }catch(e){ alert('❌ Erreur Boss: '+e.message); }
+}
+async function majAnnonce(data, ok){
+  var id = document.getElementById('selectAnnonce').value;
+  if(!id || id==='Aucune annonce') return alert('Pas d\'annonce Boss!');
+  try{
+    await firebase.firestore().collection("produits").doc(id).update(data);
+    alert(ok);
+  }catch(e){ alert('❌ Erreur Boss: '+e.message); }
+}
+function boosterSelection(){
+  var duree = parseInt(document.getElementById('dureeBoost').value);
+  majAnnonce({ sponsorise: true, expire: Date.now()+duree*3600000 }, '✅ Boost activé Boss!');
+}
+function activerVedette(){
+  var duree = parseInt(document.getElementById('dureeVedette').value);
+  majAnnonce({ vedette: true, expireVedette: Date.now()+duree*3600000 }, '✅ Vedette activée Boss!');
+}
+function retirer(type){
+  if(!confirm('Retirer '+type+' de l\'annonce choisie ?')) return;
+  majAnnonce(type==='sponsor' ? { sponsorise: false, expire: 0 } : { vedette: false, expireVedette: 0 }, 'Retiré Boss!');
+}
+async function envoyerPushTous(){
+  var titre = document.getElementById('push_titre').value.trim();
+  var msg = document.getElementById('push_msg').value.trim();
+  if(!titre||!msg) return alert('Titre + message obligatoires Boss');
+  try{
+    var snap = await firebase.firestore().collection("utilisateurs").get();
+    var count = 0;
+    var batch = firebase.firestore().batch();
+    snap.forEach(function(d){
+      var ref = firebase.firestore().collection("notifications").doc();
+      batch.set(ref, { uid: d.id, titre: titre, texte: titre + ": " + msg, message: msg, date: Date.now(), lu: false, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      count++;
+    });
+    if(count===0){
+      await firebase.firestore().collection("notifications").add({ uid: "all", titre: titre, texte: titre + ": " + msg, message: msg, date: Date.now(), lu: false });
+      count = 1;
+    } else {
+      await batch.commit();
+    }
+    document.getElementById('logPush').innerHTML = '✅ Envoyé à '+count+' comptes Boss!<br>Va dans index.html > clique 🔔';
+    alert('✅ Notifs activées Boss! '+count+' clients notifiés Boss!');
+  }catch(e){ alert('❌ Erreur Boss: '+e.message); }
+}
+document.addEventListener('DOMContentLoaded', function(){
+  try{
+    var firebaseConfig = { apiKey: "AIzaSyABZxbjq1HXEJq7PoKpXvUKBQFjrDZBJrQ", authDomain: "farmchain-tg.firebaseapp.com", databaseURL: "https://farmchain-tg-default-rtdb.europe-west1.firebasedatabase.app", projectId: "farmchain-tg", storageBucket: "farmchain-tg.firebasestorage.app", messagingSenderId: "602624234480", appId: "1:602624234480:web:536e4d61780d13bd630335" };
+    if(!firebase.apps.length){ firebase.initializeApp(firebaseConfig); }
+  }catch(e){}
+  var u = null; try{ u = JSON.parse(localStorage.getItem('utilisateurConnecte')||'null'); }catch(e){}
+  var uid = u ? (u.uid || u.id || "") : "";
+  if(uid !== UID_BOSS && localStorage.getItem('adminiAuth') !== "ok"){
+    var code = prompt("🔐 CODE QG BOSS:");
+    if(code !== CODE_BOSS){ alert("❌ Code faux!"); window.location.href = "index.html"; return; }
+    localStorage.setItem('adminiAuth', "ok");
+  }
+  firebase.firestore().collection("produits").onSnapshot(function(snap){
+    annonces = [];
+    snap.forEach(function(d){ var data=d.data(); data.idDoc=d.id; annonces.push(data); });
+    refreshSelect();
+  });
+  firebase.firestore().collection("config").doc("bannierePub").get().then(function(d){
+    if(d.exists){
+      var b = d.data();
+      if(b.expire > Date.now()){
+        document.getElementById('previewBanniere').innerHTML = '<div class="preview" style="background:'+b.couleur+'"><span style="font-size:25px">'+b.emoji+'</span><div><b>'+b.titre+'</b><div style="font-size:11px">'+b.desc+'</div></div></div>';
+      }
+    }
+  }).catch(function(){});
+});
+</script>
+</body>
+</html>

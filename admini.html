@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>QG BOSS</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<style>
+body{font-family:Arial;background:#111;color:white;padding:15px}
+.header{background:#2E7D32;padding:20px;border-radius:16px;text-align:center}
+.btn{display:block;background:#2E7D32;color:white;padding:16px;margin:12px 0;border-radius:12px;text-align:center;text-decoration:none;font-weight:bold}
+.btn-o{background:#FF9800}
+.btn-b{background:#1976D2}
+.btn-r{background:#333}
+.stat{display:inline-block;width:48%;background:#222;padding:10px;border-radius:10px;text-align:center;margin:1%}
+.card{background:#222;margin:10px 0;padding:12px;border-radius:12px;display:flex;justify-content:space-between;align-items:center}
+.btn-mini{padding:8px 12px;border:none;border-radius:8px;font-weight:bold;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="header"><h1>👑 QG FARMCHAIN</h1><p id="quiBoss">Boss only - Vérification...</p></div>
+<div>
+<div class="stat"><b id="nbU">...</b><br>Users</div>
+<div class="stat"><b id="nbA">...</b><br>Annonces</div>
+</div>
+<div style="margin-top:20px;background:#222;padding:15px;border-radius:12px">
+<h3>🚀 VALIDATION BOOST SPONSOR 500F</h3>
+<div id="listeBoost">Chargement Boss... ⏳</div>
+</div>
+<div style="margin-top:20px;background:#222;padding:15px;border-radius:12px">
+<h3>⭐ VALIDATION VEDETTE CARROUSEL 1000F</h3>
+<div id="listeVedette">Chargement Boss... ⏳</div>
+</div>
+<a href="admin.html" class="btn">🛡️ admin.html - Contrôle Total</a>
+<a href="admin2.html" class="btn btn-b">🎓 admin2.html - Cours Academy</a>
+<a href="admin-pub.html" class="btn btn-o">🚀 admin-pub.html - Pubs & Boost</a>
+<a href="index.html" class="btn btn-r">← Accueil</a>
+<button onclick="deconnecterQG()" style="width:100%;padding:12px;background:#D32F2F;color:white;border:none;border-radius:10px;margin-top:15px">🚪 Déconnexion QG</button>
+<script>
+var CODE_BOSS = "70139555";
+var UID_BOSS = "HaiEvM9Zohf6hSKb31N2nnVFRon2";
+var toutesAnnonces = [];
+function esc(t){ return String(t).replace(/[&<>"']/g, function(c){ return '&#'+c.charCodeAt(0)+';'; }); }
+function deconnecterQG(){
+  localStorage.removeItem('adminiAuth');
+  localStorage.removeItem('sessionAdmin');
+  localStorage.removeItem('isBoss');
+  location.href='index.html';
+}
+async function verifierQG(){
+  var u = null;
+  try{ u = JSON.parse(localStorage.getItem('utilisateurConnecte')||'null'); }catch(e){}
+  var fbUser = null;
+  try{ fbUser = firebase.auth().currentUser; }catch(e){}
+  var uid = fbUser ? fbUser.uid : (u ? (u.uid || u.id || "") : "");
+  if(uid === UID_BOSS){
+    localStorage.setItem('adminiAuth', "ok");
+  } else if(localStorage.getItem('adminiAuth') !== "ok"){
+    var code = prompt("🔐 CODE QG BOSS:");
+    if(code !== CODE_BOSS){ alert("❌ Code faux! Accès refusé!"); window.location.href = "index.html"; return false; }
+    localStorage.setItem('adminiAuth', "ok");
+  }
+  document.getElementById('quiBoss').innerText = "Boss vérifié ✅";
+  return true;
+}
+function chargerBoost(){
+  var div = document.getElementById('listeBoost');
+  if(toutesAnnonces.length==0){ div.innerHTML="Aucune annonce Boss"; return; }
+  var html="";
+  toutesAnnonces.forEach(function(a){
+    var actif = a.sponsorise && a.expire && a.expire > Date.now();
+    var reste = actif ? Math.round((a.expire-Date.now())/3600000)+'h restant' : 'Non boosté';
+    var idDoc = a.idDoc || a.id;
+    html+='<div class="card"><div><b>'+esc(a.produit || a.titre || a.nom || 'Annonce #'+idDoc)+'</b><br><span style="font-size:12px;color:#aaa">'+reste+' - '+esc(a.prix||0)+'F</span></div> '+(actif ? '<button class="btn-mini" style="background:#D32F2F;color:white" onclick="retirerBoost(\''+idDoc+'\')">Retirer</button>' : '<button class="btn-mini" style="background:#FF9800;color:white" onclick="validerBoost(\''+idDoc+'\')">Valider 500F</button>')+' </div>';
+  });
+  div.innerHTML=html;
+}
+function chargerVedette(){
+  var div = document.getElementById('listeVedette');
+  if(toutesAnnonces.length==0){ div.innerHTML="Aucune annonce Boss"; return; }
+  div.innerHTML = toutesAnnonces.map(function(a){
+    var actif = a.vedette && a.expireVedette > Date.now();
+    var reste = actif ? Math.round((a.expireVedette-Date.now())/3600000)+'h restant' : 'Pas en vedette';
+    var idDoc = a.idDoc || a.id;
+    return '<div class="card"><div><b>'+esc(a.produit || a.titre || a.nom || 'Annonce #'+idDoc)+'</b><br><span style="font-size:12px;color:#aaa">'+reste+' - '+esc(a.prix||0)+'F</span></div> '+(actif ? '<button class="btn-mini" style="background:#D32F2F;color:white" onclick="retirerVedette(\''+idDoc+'\')">Retirer</button>' : '<button class="btn-mini" style="background:#2E7D32;color:white" onclick="validerVedette(\''+idDoc+'\')">Valider 1000F</button>')+'</div>';
+  }).join('');
+}
+async function validerBoost(idDoc){
+  if(!confirm("Confirmer réception 500F Flooz 70 13 95 55 pour annonce "+idDoc+" ?")) return;
+  try{
+    await firebase.firestore().collection("produits").doc(idDoc).update({ sponsorise: true, expire: Date.now()+24*60*60*1000 });
+    alert("✅ BOOST ACTIVÉ 24H BOSS! Le vendeur le verra Boss aussi Boss!");
+  }catch(e){ alert("❌ Erreur Boss: "+e.message); }
+}
+async function retirerBoost(idDoc){
+  try{
+    await firebase.firestore().collection("produits").doc(idDoc).update({ sponsorise: false, expire: 0 });
+  }catch(e){ alert("❌ Erreur Boss: "+e.message); }
+}
+async function validerVedette(idDoc){
+  if(!confirm("Confirmer réception 1000F Flooz 70 13 95 55 pour annonce "+idDoc+" ?")) return;
+  try{
+    await firebase.firestore().collection("produits").doc(idDoc).update({ vedette: true, expireVedette: Date.now()+24*60*60*1000 });
+    alert("✅ VEDETTE ACTIVÉE 24H BOSS!");
+  }catch(e){ alert("❌ Erreur Boss: "+e.message); }
+}
+async function retirerVedette(idDoc){
+  try{
+    await firebase.firestore().collection("produits").doc(idDoc).update({ vedette: false, expireVedette: 0 });
+  }catch(e){ alert("❌ Erreur Boss: "+e.message); }
+}
+document.addEventListener('DOMContentLoaded', function(){
+  try{
+    var firebaseConfig = { apiKey: "AIzaSyABZxbjq1HXEJq7PoKpXvUKBQFjrDZBJrQ", authDomain: "farmchain-tg.firebaseapp.com", databaseURL: "https://farmchain-tg-default-rtdb.europe-west1.firebasedatabase.app", projectId: "farmchain-tg", storageBucket: "farmchain-tg.firebasestorage.app", messagingSenderId: "602624234480", appId: "1:602624234480:web:536e4d61780d13bd630335" };
+    if(!firebase.apps.length){ firebase.initializeApp(firebaseConfig); }
+  }catch(e){}
+  firebase.auth().onAuthStateChanged(function(){
+    verifierQG();
+  });
+  setTimeout(verifierQG, 800);
+  firebase.firestore().collection("produits").onSnapshot(function(snap){
+    toutesAnnonces = [];
+    snap.forEach(function(d){ var data=d.data(); data.idDoc=d.id; toutesAnnonces.push(data); });
+    document.getElementById('nbA').innerText = toutesAnnonces.length;
+    chargerBoost();
+    chargerVedette();
+  });
+  firebase.firestore().collection("utilisateurs").onSnapshot(function(snap){
+    document.getElementById('nbU').innerText = snap.size;
+  });
+});
+</script>
+<script src="trad-global.js"></script>
+  <script src="admin-auth.js"></script>
+</body>
+</html>
