@@ -1,51 +1,16 @@
+
 {
-  "name": "FARMCHAIN - L'Uber de l'agriculture Togo",
-  "short_name": "farmchain",
-  "description": "FARMCHAIN - Vends tes produits agricoles Boss - Live, Academy, Docteur IA, Logistique - Firebase Boss",
-  "background_color": "#2E7D32",
-  "theme_color": "#2E7D32",
+  "name": "Farmchain",
+  "short_name": "Farmchain",
+  "start_url": "/",
   "display": "standalone",
-  "orientation": "portrait",
-  "start_url": "/index.html",
-  "scope": "/",
-  "lang": "fr",
-  "categories": ["shopping", "business", "education"],
+  "background_color": "#ffffff",
+  "theme_color": "#2e7d32",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/184/184514.png",
+      "src": "icon-192.png",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "https://cdn-icons-png.flaticon.com/512/184/184514.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ],
-  "screenshots": [
-    {
-      "src": "https://cdn-icons-png.flaticon.com/512/184/184514.png",
-      "sizes": "512x512",
-      "form_factor": "wide"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "Vendre Boss",
-      "url": "/deposer.html",
-      "icons": [{ "src": "https://cdn-icons-png.flaticon.com/512/184/184514.png", "sizes": "192x192" }]
-    },
-    {
-      "name": "Live Boss",
-      "url": "/live.html",
-      "icons": [{ "src": "https://cdn-icons-png.flaticon.com/512/184/184514.png", "sizes": "192x192" }]
-    },
-    {
-      "name": "Academy Boss",
-      "url": "/academy.html",
-      "icons": [{ "src": "https://cdn-icons-png.flaticon.com/512/184/184514.png", "sizes": "192x192" }]
+      "type": "image/png"
     }
   ]
 }
