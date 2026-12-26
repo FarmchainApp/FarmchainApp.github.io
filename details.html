@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Détails - FARMCHAIN</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<style>
+body{margin:0;font-family:'Segoe UI',Arial;background:#F0F2F5}
+.header{background:#2E7D32;color:white;padding:12px 15px;display:flex;gap:15px;align-items:center}
+.header a{color:white;text-decoration:none;font-size:18px}
+.card{background:white;margin:10px;padding:15px;border-radius:12px}
+.btn{width:100%;padding:13px;border:none;border-radius:10px;font-weight:bold;margin-top:8px;color:white;background:#2E7D32}
+.wa{background:#25D366}
+.winni{display:inline-block;width:17px;height:17px;line-height:17px;text-align:center;border-radius:50%;background:#1877F2;color:white;font-size:10px;margin-left:5px}
+body{padding-bottom:200px}
+#imgBox{height:280px;background:#ddd center/cover}
+.badge{display:inline-block;background:#E8F5E9;color:#2E7D32;padding:4px 10px;border-radius:20px;font-size:12px;margin:4px 4px 0 0}
+.vendeur{display:flex;align-items:center;gap:12px}
+#avatarV{width:50px;height:50px;border-radius:50%;background:#ddd center/cover;display:flex;align-items:center;justify-content:center}
+.bar{position:fixed;bottom:0;left:0;right:0;background:white;padding:8px 12px;border-top:1px solid #ddd}
+#modalImg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<div id="modalImg" onclick="this.style.display='none'"><img id="modalImgSrc" style="max-width:95%;max-height:90%"></div>
+<div class="header"><a href="index.html">←</a><b>Détails</b></div>
+<div id="imgBox" onclick="agrandir()"></div>
+<div class="card">
+<div id="prix" style="color:#2E7D32;font-size:26px;font-weight:bold"></div>
+<h2 id="titre" style="margin:5px 0">Chargement Boss... ⏳</h2>
+<div id="loc"></div>
+<span id="qte" class="badge"></span><span id="vues" class="badge"></span><span id="date" class="badge"></span>
+<div style="background:#E8F5E9;border-radius:12px;padding:12px;margin-top:12px;font-size:13px">🛡️ <b>Protection Farmchain : uniquement avec « Payer Sécurisé » (escrow)</b><br>Paiement bloqué • Remboursé si arnaque.<br>Paiement direct ou via WhatsApp : <b>aucune protection</b>.</div>
+<h3>Description</h3><p id="desc"></p>
+<button class="btn" style="background:#2196F3" onclick="partager()">📤 Partager cette annonce</button>
+</div>
+<div class="card vendeur" onclick="voirVendeur()"><div id="avatarV">👤</div><div style="flex:1"><b><span id="nomV">Vendeur</span><span id="badge" class="winni" hidden>✔</span></b><div id="villeV" style="font-size:12px;color:#666"></div></div><b style="color:#2E7D32">Voir →</b></div>
+<div class="bar">
+<button class="btn wa" onclick="contacterWA()">📱 Contacter sur WhatsApp</button>
+<button class="btn" style="background:#1976D2" onclick="location.href='chat.html?id='+id">💬 Envoyer un message</button>
+<button class="btn" style="background:#111" onclick="payer()">💳 Payer Sécurisé - Visa / MoMo / Escrow 🔒</button>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const actif = u => u.winniVerified === true && Number(u.expireVerified) > Date.now();
+if(!firebase.apps.length) firebase.initializeApp({ apiKey: "AIzaSyABZxbjq1HXEJq7PoKpXvUKBQFjrDZBJrQ", authDomain: "farmchain-tg.firebaseapp.com", projectId: "farmchain-tg", storageBucket: "farmchain-tg.firebasestorage.app", messagingSenderId: "602624234480", appId: "1:602624234480:web:536e4d61780d13bd630335" });
+const db = firebase.firestore();
+const params = new URLSearchParams(location.search);
+const id = params.get('id') || params.get('idDoc') || params.get('produit') || '';
+let annonce = null, profil = {};
+function afficher(a){
+  annonce = a;
+  if(a.photo || a.image) $('imgBox').style.backgroundImage = `url("${a.photo || a.image}")`;
+  $('prix').textContent = (parseInt(a.prix)||0).toLocaleString() + ' FCFA';
+  $('titre').textContent = a.produit || a.nom || 'Produit';
+  $('loc').textContent = '📍 ' + (a.ville && !a.ville.includes('@') ? a.ville : 'Lomé') + ', ' + (a.pays || 'Togo');
+  $('qte').textContent = '📦 ' + (a.quantite || '1');
+  $('vues').textContent = '👁️ ' + (a.vues || 0) + ' vues';
+  $('desc').textContent = a.description || '';
+  const d = a.date && a.date.toDate ? a.date.toDate() : (typeof a.createdAt === 'number' ? new Date(a.createdAt) : null);
+  $('date').textContent = d ? '📅 ' + d.toLocaleDateString() : '📅 -';
+  $('nomV').textContent = a.nomVendeur || a.vendeur || 'Vendeur Farmchain';
+  $('villeV').textContent = $('loc').textContent;
+}
+async function chargerProfil(){
+  if(!annonce || !annonce.uid) return;
+  try{ profil = (await db.collection('utilisateurs').doc(String(annonce.uid)).get()).data() || {}; }catch(e){ return; }
+  if(profil.nom) $('nomV').textContent = profil.nom;
+  if(profil.photo){ $('avatarV').style.backgroundImage = `url("${profil.photo}")`; $('avatarV').textContent = ''; }
+  $('badge').hidden = !actif(profil);
+}
+async function charger(){
+  try{
+    const snap = await db.collection('produits').doc(id).get();
+    if(!snap.exists) throw 0;
+    afficher({ ...snap.data(), idDoc: snap.id });
+    db.collection('produits').doc(id).update({ vues: firebase.firestore.FieldValue.increment(1) }).catch(() => {});
+    firebase.auth().onAuthStateChanged(chargerProfil);
+  }catch(e){ $('titre').textContent = 'Annonce introuvable ou pas de connexion Boss'; }
+}
+function agrandir(){ const s = annonce && (annonce.photo || annonce.image); if(s){ $('modalImgSrc').src = s; $('modalImg').style.display = 'flex'; } }
+function voirVendeur(){ if(annonce && annonce.uid) location.href = 'vendeur.html?id=' + encodeURIComponent(annonce.uid); }
+function contacterWA(){
+  if(!annonce) return;
+  let tel = String(annonce.numeroVendeur || profil.telephone || annonce.telephone || '').replace(/\D/g,'');
+  if(tel.length === 8) tel = '228' + tel;
+  let msg = `Bonjour, je suis intéressé par ${annonce.produit || annonce.nom} à ${annonce.prix}F sur FARMCHAIN - ${location.href}`;
+  if(!tel){ alert("Le vendeur n'a pas donné de numéro. Tu vas écrire à Farmchain."); tel = '22870139555'; }
+  window.open('https://wa.me/' + tel + '?text=' + encodeURIComponent(msg), '_blank');
+}
+function payer(){ if(annonce) location.href = `paiement.html?type=produit&id=${encodeURIComponent(id)}&prix=${encodeURIComponent(annonce.prix)}&titre=${encodeURIComponent(annonce.produit || annonce.nom)}`; }
+function partager(){ const txt = `🌾 ${$('titre').textContent} - ${$('prix').textContent} sur FARMCHAIN`; if(navigator.share) navigator.share({ text: txt, url: location.href }); else window.open('https://wa.me/?text=' + encodeURIComponent(txt + '\n' + location.href), '_blank'); }
+if(id) charger(); else $('titre').textContent = 'ID manquant Boss';
+</script>
+</body>
+</html>

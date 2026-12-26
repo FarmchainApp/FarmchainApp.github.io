@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mon Compte - FARMCHAIN</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="global.js"></script>
+<style>
+body{font-family:'Segoe UI',Arial;background:#F0F2F5;margin:0;padding-bottom:90px}
+.tete{background:white;text-align:center;padding-bottom:12px}
+#couv{height:180px;background:#2E7D32 center/cover;position:relative}
+#btnCouv{position:absolute;right:8px;bottom:8px;border:none;border-radius:8px;padding:8px;background:white;font-weight:bold}
+.zone-pp{width:128px;margin:-64px auto 0;position:relative}
+.pp{width:120px;height:120px;border-radius:50%;border:4px solid white;background:#ddd center/cover;display:flex;align-items:center;justify-content:center;font-size:48px;color:#2E7D32}
+#btnPP{position:absolute;right:0;bottom:4px;width:36px;height:36px;border-radius:50%;border:2px solid white;background:#eee}
+.winni{display:inline-block;width:18px;height:18px;line-height:18px;border-radius:50%;background:#1877F2;color:white;font-size:11px;margin-left:6px;vertical-align:middle}
+.card{background:white;padding:15px;margin:10px;border-radius:12px}
+.card h3{margin:0 0 10px;font-size:16px}
+input,select,textarea{width:100%;padding:12px;margin:5px 0;border:1px solid #ddd;border-radius:8px;box-sizing:border-box}
+.btn{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;background:white;font-weight:bold;margin-top:8px}
+.vert{background:#2E7D32;color:white}.rouge{background:#D32F2F;color:white}
+.stats{display:flex;justify-content:space-around;background:white;margin:10px;border-radius:12px;padding:12px;text-align:center}
+.stats b{display:block;font-size:18px;color:#2E7D32}
+.langues{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.annonce{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #eee}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:1001}
+#modal>div{background:white;padding:20px;border-radius:12px;width:85%}
+.avatar{width:26px;height:26px;border-radius:50%;object-fit:cover}
+.logo-nav{width:26px;height:26px;object-fit:contain}
+.bottom-nav{position:fixed;bottom:0;left:0;width:100%;background:white;display:flex;justify-content:space-around;padding:6px 0 10px 0;border-top:1px solid #eee;box-shadow:0 -2px 10px rgba(0,0,0,0.08);z-index:999}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#666;font-size:11px;font-weight:500;flex:1}
+.nav-item.active{color:#2E7D32}
+.nav-item svg{width:26px;height:26px}
+</style>
+</head>
+<body>
+<div class="tete">
+<div id="couv"><button id="btnCouv" onclick="choisir('couverture')">📷 Changer la couverture</button></div>
+<div class="zone-pp"><div class="pp" id="pp">👤</div><button id="btnPP" onclick="choisir('photo')">📷</button></div>
+<h2 style="margin:6px 0"><span id="nomUser">Chargement Boss...</span><span class="winni" id="badge" title="Winni Vérifié" hidden>✔</span></h2>
+<div id="villeBio" style="color:#666;padding:0 15px;white-space:pre-line"></div>
+<input type="file" id="fichier" accept="image/*" hidden>
+</div>
+<div class="stats"><div><b id="nbProduits">0</b>Produits</div><div><b id="nbVues">0</b>Vues</div><div><b id="nbAbonnes">0</b>Followers</div><div><b>0</b>Lives</div></div>
+<div class="card"><h3>✏️ Modifier mon profil</h3>
+<input id="nom" placeholder="Nom"><input id="telephone" type="tel" placeholder="Téléphone WhatsApp"><input id="ville" placeholder="Ville"><textarea id="bio" placeholder="Bio"></textarea>
+<select id="activite"><option value="">Activité</option><option>Agriculteur</option><option>Vendeur</option><option>Acheteur</option><option>Transporteur</option></select>
+<button class="btn vert" onclick="enregistrer()">Enregistrer</button></div>
+<div class="card"><h3>✔️ Winni Vérifié</h3><div id="winni">Chargement...</div></div>
+<div class="card"><h3>🌍 Choisir Langue</h3><div class="langues">
+<button class="btn" id="btn-fr" onclick="changerLangue('fr')">🇫🇷<br>FR</button><button class="btn" id="btn-en" onclick="changerLangue('en')">🇺🇸<br>EN</button><button class="btn" id="btn-es" onclick="changerLangue('es')">🇪🇸<br>ES</button><button class="btn" id="btn-pt" onclick="changerLangue('pt')">🇧🇷<br>PT</button>
+</div></div>
+<div class="card"><h3>👤 Mes Informations</h3>Email : <b id="emailInfo"></b></div>
+<div class="card"><h3>📦 Mes Annonces <a href="deposer.html" style="float:right;color:#2E7D32;font-size:12px">+ Ajouter</a></h3><div id="mesAnnonces">Chargement Boss... ⏳</div></div>
+<div class="card">
+<button class="btn" onclick="partagerProfil()">📤 Partager mon profil</button>
+<button class="btn rouge" onclick="seDeconnecter()">🚪 Se déconnecter</button>
+<button class="btn" onclick="location.href='login.html'">🔑 Aller à Connexion</button>
+</div>
+<div class="bottom-nav">
+  <a href="index.html" class="nav-item"><img class="logo-nav" src="logo.png" alt=""><span>Accueil</span></a>
+  <a href="communautes.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="18" cy="10" r="2"/><path d="M16 20a4 4 0 0 1 5 0"/></svg><span>Communautés</span></a>
+  <a href="deposer.html" class="nav-item"><svg viewBox="0 0 24 24" fill="#333"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8" stroke="white" stroke-width="2" stroke-linecap="round"/></svg><span>Vendre</span></a>
+  <a href="profil.html" class="nav-item active"><svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><span>Profil</span></a>
+</div>
+<div id="modal"><div><h3>Modifier annonce Boss</h3><input id="modProduit"><input type="number" id="modPrix"><input id="modQuantite"><button class="btn vert" onclick="sauvegarderModif()">Enregistrer Boss</button><button class="btn" onclick="fermerModal()">Annuler</button></div></div>
+<script>
+const $ = id => document.getElementById(id);
+let user = null, uid = '', db = null, annonces = [], enCours = null, champImage = '', modifie = false;
+const lireLocal = () => { try { return JSON.parse(localStorage.getItem('utilisateurConnecte') || 'null'); } catch(e){ return null; } };
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const estVerifie = () => user.winniVerified === true && Number(user.expireVerified) > Date.now();
+
+function afficher(){
+  const nom = user.nom || user.name || String(user.email || 'Boss').split('@')[0];
+  $('nomUser').textContent = nom;
+  $('badge').hidden = !estVerifie();
+  $('villeBio').textContent = [user.ville && !user.ville.includes('@') ? '📍 ' + user.ville : '', user.bio || ''].filter(Boolean).join('\n');
+  $('emailInfo').textContent = user.email || '';
+  $('pp').style.backgroundImage = user.photo ? `url("${user.photo}")` : '';
+  $('pp').textContent = user.photo ? '' : nom.charAt(0).toUpperCase();
+  if(user.couverture) $('couv').style.backgroundImage = `url("${user.couverture}")`;
+  const nav = document.querySelector('.bottom-nav a[href="profil.html"]');
+  const ancien = nav.querySelector('svg, img');
+  if(user.photo){ const i = new Image(); i.className = 'avatar'; i.src = user.photo; ancien.replaceWith(i); }
+  if(!modifie) ['nom','telephone','ville','bio','activite'].forEach(c => { $(c).value = c === 'nom' ? nom : (c === 'ville' && String(user.ville).includes('@') ? '' : user[c] || ''); });
+  $('winni').innerHTML = estVerifie()
+    ? '✔️ Winni Vérifié actif jusqu\'au <b>' + new Date(user.expireVerified).toLocaleDateString('fr-FR') + '</b>'
+    : 'Paiement Flooz puis WhatsApp :' + [['1 mois','2000F'],['3 mois','5000F'],['1 an','15000F']].map(f => `<button class="btn" onclick="demander('${f[0]} - ${f[1]}')">${f[0]} — ${f[1]}</button>`).join('');
+}
+function demander(formule){
+  const numero = (window.CONFIG && window.CONFIG.whatsapp) || '22870139555';
+  const msg = `WINNI VÉRIFIÉ FARMCHAIN\nNom: ${$('nomUser').textContent}\nEmail: ${user.email || ''}\nUID: ${uid}\nFormule: ${formule}`;
+  window.open('https://wa.me/' + numero + '?text=' + encodeURIComponent(msg), '_blank');
+}
+async function sauver(data){
+  if(!firebase.auth().currentUser){ alert('Reconnecte-toi Boss pour modifier ton profil'); return false; }
+  try { await db.collection('utilisateurs').doc(uid).set(data, { merge: true }); return true; }
+  catch(e){ alert('❌ ' + e.message); return false; }
+}
+async function enregistrer(){
+  const data = { email: user.email || '' };
+  ['nom','telephone','ville','bio','activite'].forEach(c => data[c] = $(c).value.trim());
+  if(!data.nom) return alert('Ton nom est obligatoire');
+  if(data.ville.includes('@')) return alert('Écris ta ville, pas un e-mail');
+  if(await sauver(data)){ modifie = false; alert('✅ Profil enregistré Boss!'); }
+}
+function choisir(champ){ champImage = champ; $('fichier').value = ''; $('fichier').click(); }
+$('fichier').onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => {
+    const [mw, mh] = champImage === 'photo' ? [400, 400] : [1000, 400];
+    const k = Math.min(1, mw / img.width, mh / img.height);
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    sauver({ [champImage]: c.toDataURL('image/jpeg', 0.7) });
+  };
+  img.onerror = () => alert('Image illisible');
+  img.src = url;
+};
+function changerLangue(l){ localStorage.setItem('lang', l); location.reload(); }
+function partagerProfil(){ window.open('https://wa.me/?text=' + encodeURIComponent(`🌾 Profil FARMCHAIN 🌾\n\n👤 ${(user && (user.nom || user.email)) || ''}\n📦 ${annonces.length} produits\n\nFARMCHAIN - Marché Agricole`), '_blank'); }
+async function seDeconnecter(){ if(!confirm('Se déconnecter Boss?')) return; localStorage.removeItem('utilisateurConnecte'); localStorage.removeItem('adminiAuth'); try { await firebase.auth().signOut(); } catch(e){} location.href = 'login.html'; }
+function ouvrirModif(id){ const a = annonces.find(x => x.idDoc === id); if(!a) return; enCours = id; $('modProduit').value = a.produit || a.nom || ''; $('modPrix').value = a.prix || 0; $('modQuantite').value = a.quantite || ''; $('modal').style.display = 'flex'; }
+function fermerModal(){ $('modal').style.display = 'none'; }
+function sauvegarderModif(){ const p = $('modProduit').value; db.collection('produits').doc(enCours).update({ produit: p, nom: p, prix: parseInt($('modPrix').value), quantite: $('modQuantite').value }).then(() => { alert('✅ Modifié Boss!'); fermerModal(); }).catch(e => alert(e.message)); }
+function supprimer(id){ if(confirm('Supprimer cette annonce Boss?')) db.collection('produits').doc(id).delete().catch(e => alert(e.message)); }
+function suivreAnnonces(){
+  db.collection('produits').onSnapshot(snap => {
+    const mail = String(user.email || '').toLowerCase().trim();
+    annonces = snap.docs.map(d => ({ ...d.data(), idDoc: d.id })).filter(p => String(p.uid) === uid || (mail && String(p.email || '').toLowerCase().trim() === mail));
+    $('nbProduits').textContent = annonces.length;
+    $('nbVues').textContent = annonces.reduce((t, a) => t + (a.vues || 0), 0);
+    $('mesAnnonces').innerHTML = annonces.length ? annonces.map(a => `<div class="annonce"><div style="width:50px;height:50px;border-radius:8px;background:#eee url('${esc(a.photo || a.image || '')}') center/cover"></div><div style="flex:1"><b>${esc(a.produit || a.nom)}</b> - ${parseInt(a.prix || 0).toLocaleString()} FCFA<br><small>${esc(a.quantite)} | 👁️ ${esc(a.vues || 0)} vues</small></div><button onclick="ouvrirModif('${a.idDoc}')">✏️</button><button onclick="supprimer('${a.idDoc}')">🗑️</button></div>`).join('') : 'Aucune annonce Boss. <a href="deposer.html">Publie ta première annonce</a>';
+  }, e => $('mesAnnonces').textContent = 'Erreur Firestore Boss: ' + e.message);
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const b = $('btn-' + (localStorage.getItem('lang') || 'fr')); if(b) b.style.border = '2px solid #2E7D32';
+  user = lireLocal();
+  if(!user){ $('nomUser').textContent = 'Pas connecté Boss'; $('mesAnnonces').innerHTML = '<a href="login.html">Se connecter</a>'; $('winni').textContent = 'Connecte-toi d\'abord'; return; }
+  uid = String(user.uid || user.id || '');
+  if(!firebase.apps.length) firebase.initializeApp({ apiKey: "AIzaSyABZxbjq1HXEJq7PoKpXvUKBQFjrDZBJrQ", authDomain: "farmchain-tg.firebaseapp.com", projectId: "farmchain-tg", storageBucket: "farmchain-tg.firebasestorage.app", messagingSenderId: "602624234480", appId: "1:602624234480:web:536e4d61780d13bd630335" });
+  db = firebase.firestore();
+  ['nom','telephone','ville','bio','activite'].forEach(c => $(c).addEventListener('input', () => modifie = true));
+  afficher(); suivreAnnonces();
+  let stop = null;
+  firebase.auth().onAuthStateChanged(a => {
+    if(stop){ stop(); stop = null; }
+    if(!a){ $('winni').textContent = 'Session expirée : reconnecte-toi.'; return; }
+    uid = a.uid;
+    db.collection('abonnements').where('vers', '==', uid).onSnapshot(s => $('nbAbonnes').textContent = s.size, () => $('nbAbonnes').textContent = '-');
+    stop = db.collection('utilisateurs').doc(uid).onSnapshot(d => {
+      user = { ...user, ...(d.data() || {}) };
+      try { localStorage.setItem('utilisateurConnecte', JSON.stringify(user)); } catch(e){}
+      afficher();
+    }, e => $('winni').textContent = e.message);
+  });
+});
+</script>
+</body>
+</html>
