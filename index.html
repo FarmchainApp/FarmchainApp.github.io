@@ -3,7 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Accueil - FARMCHAIN</title>
+```
+**2. Dans ton `index.html` ajoute dans `<head>` :**
+```html
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2e7d32">
+ <title>Accueil - FARMCHAIN</title>
 <style>
 :root{--vert:#2E7D32;--gris:#F0F2F5;--bleu:#1976D2;--orange:#FF9800;--violet:#8E24AA;--rouge:#E53935}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -809,6 +814,9 @@ if (AUTH) AUTH.onAuthStateChanged(u => { suivreNotifs(u); majAvatar(u); });
 else majAvatar(null);
 })();
 </script>
-<script src="trad-global.js"></script>
+<script src="trad-global.js"></script>  
+<script>
+if('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js');
+</script>
 </body>
 </html>
