@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Messages - FARMCHAIN</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="global.js"></script>
+<style>body{margin:0;font-family:Arial;background:#F0F2F5}.header{background:#2E7D32;color:white;padding:14px;position:sticky;top:0;display:flex;gap:12px}.header a{color:white;text-decoration:none}
+.conv{display:block;background:white;padding:14px;border-bottom:1px solid #eee;color:#222;text-decoration:none}</style>
+</head>
+<body>
+<div class="header"><a href="index.html">←</a><b>💬 Messages</b></div>
+<div id="liste">Chargement Boss... ⏳</div>
+<script>
+if(!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
+const $ = id => document.getElementById(id), db = firebase.firestore();
+const annonceId = new URLSearchParams(location.search).get('id');
+let moi;
+const ouvrir = id => location.replace('chat.html?id=' + id);
+function liste(){
+  db.collection('conversations').where('participants','array-contains', moi.uid).onSnapshot(snap => {
+    const div = $('liste'); div.textContent = snap.empty ? 'Aucune conversation. Va sur une annonce → Envoyer un message.' : '';
+    snap.forEach(d => {
+      const c = d.data(), a = document.createElement('a'), b = document.createElement('b'), s = document.createElement('div');
+      a.className = 'conv'; a.href = 'chat.html?id=' + d.id;
+      b.textContent = (c.nomAutre && c.nomAutre[moi.uid]) || 'Vendeur';
+      s.textContent = '📦 ' + (c.produitNom || '') + ' • ' + (c.lastMsg || '');
+      a.append(b, s); div.append(a);
+    });
+  }, e => $('liste').textContent = 'Erreur : ' + e.message);
+}
+async function depuisAnnonce(){
+  try{
+    const p = (await db.collection('produits').doc(annonceId).get()).data();
+    if(!p || !p.uid || p.uid === moi.uid) return liste();
+    const snap = await db.collection('conversations').where('annonceId','==',annonceId).where('participants','array-contains',moi.uid).get();
+    const deja = snap.docs.find(d => d.data().participants.includes(p.uid));
+    if(deja) return ouvrir(deja.id);
+    const date = firebase.firestore.FieldValue.serverTimestamp(), produit = p.produit || p.nom || 'Produit';
+    const monNom = (window.getCurrentUser() || {}).nom || 'Acheteur';
+    const conv = await db.collection('conversations').add({ annonceId, participants: [moi.uid, p.uid], produitNom: produit, produitPrix: p.prix || 0,
+      nomAutre: { [moi.uid]: p.nomVendeur || 'Vendeur', [p.uid]: monNom }, lastMsg: 'Intéressé par ' + produit, lastUpdate: date, date });
+    await conv.collection('messages').add({ txt: `Bonjour, je suis intéressé par ${produit} à ${p.prix}F sur Farmchain`, senderUid: moi.uid, date });
+    ouvrir(conv.id);
+  }catch(e){ console.error(e); $('liste').textContent = 'Erreur : ' + e.message; }
+}
+firebase.auth().onAuthStateChanged(u => { if(!u) return location.href = 'login.html'; moi = u; annonceId ? depuisAnnonce() : liste(); });
+</script>
+<script src="trad-global.js"></script>
+</body>
+</html>

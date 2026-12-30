@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Discussion - FARMCHAIN</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="global.js"></script>
+<style>body{margin:0;font-family:Arial;background:#F0F2F5}.header{background:#2E7D32;color:white;padding:14px;position:sticky;top:0;display:flex;gap:12px}.header a{color:white;text-decoration:none}
+#box{display:flex;flex-direction:column;gap:8px;padding:12px 10px 80px}.msg{max-width:75%;padding:9px 13px;border-radius:18px;background:white;align-self:flex-start;word-break:break-word}.moi{background:#2E7D32;color:white;align-self:flex-end}.msg img,.msg video{max-width:100%;max-height:250px;border-radius:10px}.msg small{display:block;font-size:10px;opacity:.6;text-align:right}
+.bar{position:fixed;bottom:0;left:0;right:0;background:white;padding:10px;display:flex;gap:8px}#inp{flex:1;min-width:0;padding:12px;border-radius:25px;border:1px solid #ddd}.bar button{border:none;border-radius:50%;width:45px;height:45px}</style>
+</head>
+<body>
+<div class="header"><a href="messages.html">←</a><div><b id="nom">Discussion</b><br><small id="sujet"></small></div></div>
+<div id="box">Chargement... ⏳</div>
+<div class="bar"><button onclick="$('file').click()">📎</button><input type="file" id="file" accept="image/*,video/*" hidden><input id="inp" placeholder="Écrire un message..."><button onclick="envoyer()">➤</button></div>
+<script>
+if(!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
+const $ = id => document.getElementById(id), db = firebase.firestore();
+const id = new URLSearchParams(location.search).get('id');
+let moi;
+if(!id) location.replace('messages.html');
+const conv = () => db.collection('conversations').doc(id);
+async function poster(data, apercu){
+  const date = firebase.firestore.FieldValue.serverTimestamp();
+  try{
+    await conv().collection('messages').add({ ...data, senderUid: moi.uid, date });
+    await conv().update({ lastMsg: apercu, lastUpdate: date });
+  }catch(e){ alert('❌ Envoi impossible : ' + e.message); }
+}
+function envoyer(){ const t = $('inp').value.trim(); if(!t || !moi) return; $('inp').value = ''; poster({ txt: t }, t); }
+$('inp').addEventListener('keyup', e => { if(e.key === 'Enter') envoyer(); });
+function envoyerFichier(type, data){
+  if(data.length > 900000) return alert('Fichier trop lourd (vidéo très courte seulement).');
+  poster({ txt: '', type, fichier: data }, type === 'image' ? '📷 Photo' : '🎬 Vidéo');
+}
+$('file').onchange = e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f || !moi) return;
+  const r = new FileReader();
+  r.onload = () => {
+    if(!f.type.startsWith('image/')) return envoyerFichier('video', r.result);
+    const img = new Image();
+    img.onload = () => { const k = Math.min(1, 600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); envoyerFichier('image', c.toDataURL('image/jpeg', 0.6)); };
+    img.src = r.result;
+  };
+  r.readAsDataURL(f);
+};
+firebase.auth().onAuthStateChanged(async u => {
+  if(!u) return location.href = 'login.html';
+  moi = u;
+  try{
+    const c = (await conv().get()).data();
+    $('nom').textContent = (c.nomAutre && c.nomAutre[u.uid]) || 'Vendeur';
+    $('sujet').textContent = 'à propos de : ' + (c.produitNom || '');
+  }catch(e){ $('box').textContent = 'Conversation introuvable.'; return; }
+  conv().collection('messages').orderBy('date','asc').onSnapshot(snap => {
+    $('box').textContent = snap.empty ? 'Dis bonjour 👋' : '';
+    snap.forEach(d => {
+      const m = d.data(), b = document.createElement('div');
+      b.className = 'msg' + (m.senderUid === u.uid ? ' moi' : '');
+      if(m.txt) b.append(m.txt);
+      if(m.fichier && String(m.fichier).startsWith('data:')){ const x = document.createElement(m.type === 'video' ? 'video' : 'img'); x.src = m.fichier; x.controls = true; b.append(x); }
+      const h = document.createElement('small'); if(m.date && m.date.toDate) h.textContent = m.date.toDate().toLocaleTimeString().slice(0,5); b.append(h);
+      $('box').append(b);
+    });
+    scrollTo(0, document.body.scrollHeight);
+  });
+});
+</script>
+<script src="trad-global.js"></script>
+</body>
+</html>
