@@ -8,96 +8,68 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
-:root{--vert:#2E7D32;--gris:#F0F2F5}
-body{font-family:'Segoe UI',Arial;background:var(--gris);margin:0;padding:15px;padding-bottom:90px}
-.header{background:var(--vert);color:white;padding:15px;text-align:center;font-size:18px;font-weight:bold}
-.btn-micro{width:150px;height:150px;border-radius:50%;background:var(--vert);border:none;color:white;font-size:50px;margin:30px auto;display:block;box-shadow:0 5px 20px rgba(46,125,50,0.4)}
-.btn-micro:active{transform:scale(0.9)}
-.input-box{width:100%;padding:12px;margin:8px 0;border-radius:8px;border:2px solid #ddd;box-sizing:border-box;font-size:15px}
-textarea{width:100%;padding:12px;border:2px solid #ddd;border-radius:8px;box-sizing:border-box;font-size:15px}
-.btn-publier{width:100%;background:var(--vert);color:white;border:none;padding:15px;border-radius:10px;font-size:16px;font-weight:bold;margin-top:15px}
-.btn-retour{width:100%;background:white;border:1px solid #ddd;color:#333;padding:12px;border-radius:10px;font-weight:bold;margin-top:10px}
+body{font-family:'Segoe UI',Arial;background:#F0F2F5;margin:0;padding:15px}
+.header{background:#2E7D32;color:white;padding:15px;text-align:center;font-size:18px;font-weight:bold}
+#micro{width:150px;height:150px;border-radius:50%;background:#2E7D32;border:none;color:white;font-size:50px;margin:20px auto;display:block;box-shadow:0 5px 20px rgba(46,125,50,0.4)}
+input,textarea{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:2px solid #ddd;box-sizing:border-box;font-size:15px}
+.btn{width:100%;background:#2E7D32;color:white;border:none;padding:15px;border-radius:10px;font-size:16px;font-weight:bold;margin-top:10px}
 </style>
 </head>
 <body>
 <div class="header">🎤 Dictée Vocale FARMCHAIN</div>
-<p style="text-align:center;margin:15px 0">Appuie et dis: "Je cherche 50kg de riz à Lomé"</p>
-<input type="text" id="inputNom" class="input-box" placeholder="Ton nom complet">
-<input type="tel" id="inputTel" class="input-box" placeholder="Ton numéro WhatsApp: 90 12 34 56">
-<input type="text" id="inputVille" class="input-box" placeholder="Ta ville: Lomé" value="Lomé">
-<button class="btn-micro" onclick="dicteeDemande()">🎤</button>
+<p style="text-align:center">Appuie et dis : « Je cherche 50kg de riz à Lomé »</p>
+<input id="nom" placeholder="Ton nom complet">
+<input type="tel" id="tel" placeholder="Ton numéro WhatsApp : 90 12 34 56">
+<input id="ville" placeholder="Ta ville" value="Lomé">
+<button id="micro" onclick="dicter()">🎤</button>
+<p id="etat" style="text-align:center;margin:0"></p>
 <textarea id="resultat" rows="4" placeholder="Ta demande va s'afficher ici..."></textarea>
-<button class="btn-publier" id="btnPublier" onclick="publierDemande()">Publier la demande</button>
-<button class="btn-retour" onclick="window.location.href='index.html'">← Retour Accueil</button>
+<p style="font-size:12px;color:#666">Ta demande et ton bouton WhatsApp seront visibles par tout le monde.</p>
+<button class="btn" id="publier" onclick="publier()">Publier la demande</button>
+<button class="btn" style="background:white;color:#333" onclick="location.href='communautes.html'">← Retour</button>
 <script>
-function dicteeDemande(){
-  var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if(!SpeechRecognition){
-    var texte = prompt("🎤 Micro non disponible!\nTape ta demande ici:\nEx: Je cherche 50kg de riz à Lomé");
-    if(texte) document.getElementById('resultat').value = texte;
-    return;
-  }
-  var micro = new SpeechRecognition();
-  micro.lang = "fr-FR";
-  micro.start();
-  alert("🎤 Parle maintenant...");
-  micro.onresult = function(e){ document.getElementById('resultat').value = e.results[0][0].transcript; };
-  micro.onerror = function(){
-    var texte2 = prompt("🎤 Micro bloqué!\nTape ta demande ici:");
-    if(texte2) document.getElementById('resultat').value = texte2;
-  };
+if(!firebase.apps.length) firebase.initializeApp({ apiKey: "AIzaSyABZxbjq1HXEJq7PoKpXvUKBQFjrDZBJrQ", authDomain: "farmchain-tg.firebaseapp.com", projectId: "farmchain-tg", storageBucket: "farmchain-tg.firebasestorage.app", messagingSenderId: "602624234480", appId: "1:602624234480:web:536e4d61780d13bd630335" });
+const $ = id => document.getElementById(id);
+let user = null;
+firebase.auth().onAuthStateChanged(u => user = u);
+let local = {};
+try{ local = JSON.parse(localStorage.getItem('utilisateurConnecte') || 'null') || {}; }catch(e){}
+$('nom').value = local.nom || '';
+$('tel').value = local.telephone || local.numero || '';
+if(local.ville && !local.ville.includes('@')) $('ville').value = local.ville;
+
+function dicter(){
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const taper = () => { $('etat').textContent = 'Micro indisponible : écris ta demande ci-dessous.'; $('resultat').focus(); };
+  if(!R) return taper();
+  const m = new R();
+  m.lang = 'fr-FR';
+  m.onstart = () => $('etat').textContent = '🎤 Parle maintenant...';
+  m.onresult = e => $('resultat').value = e.results[0][0].transcript;
+  m.onerror = taper;
+  m.onend = () => { if($('etat').textContent.startsWith('🎤')) $('etat').textContent = ''; };
+  m.start();
 }
-(function(){
-  var u = null;
-  try{ u = JSON.parse(localStorage.getItem('utilisateurConnecte') || 'null'); }catch(e){}
-  if(u){
-    if(u.nom) document.getElementById('inputNom').value = u.nom;
-    if(u.telephone || u.numero) document.getElementById('inputTel').value = u.telephone || u.numero;
-    if(u.ville) document.getElementById('inputVille').value = u.ville;
-  }
-})();
-async function publierDemande(){
-  var nom = document.getElementById('inputNom').value.trim();
-  var tel = document.getElementById('inputTel').value.trim();
-  var ville = document.getElementById('inputVille').value.trim() || "Lomé";
-  var texte = document.getElementById('resultat').value.trim();
+async function publier(){
+  const nom = $('nom').value.trim(), tel = $('tel').value.trim(), ville = $('ville').value.trim() || 'Lomé', texte = $('resultat').value.trim();
   if(!nom || !tel) return alert("⚠️ Remplis Nom + Numéro d'abord Boss!");
-  if(!texte) return alert("⚠️ Dictée ou tape ta demande d'abord Boss!");
-  var localUser = null;
-  try{ localUser = JSON.parse(localStorage.getItem('utilisateurConnecte') || 'null'); }catch(e){}
-  var fbUser = null;
-  try{ fbUser = firebase.auth().currentUser; }catch(e){}
-  if(!localUser && !fbUser) return alert("⚠️ Boss, connecte-toi d'abord Boss! Va sur login.html Boss!");
-  var uid = fbUser ? fbUser.uid : (localUser ? (localUser.uid || localUser.id || "") : "");
-  var btn = document.getElementById('btnPublier');
-  btn.innerText = "Publication Boss... ⏳"; btn.disabled = true;
-  var nouvelle = {
-    nom: nom, nomVendeur: nom, tel: tel, telephone: tel, numeroVendeur: tel,
-    ville: ville, pays: "Togo",
-    texte: texte, produit: texte, nomProduit: texte, description: texte, contenu: texte,
-    type: "demande", source: "micro", categorie: "Tous",
-    email: localUser ? (localUser.email || "") : (fbUser ? (fbUser.email || "") : ""),
-    uid: uid, auteurUid: uid,
-    date: new Date().toLocaleDateString(), createdAt: Date.now(),
-    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
-    prix: 0, vues: 0, likes: 0, commentaires: []
-  };
-  try{ var demandes = JSON.parse(localStorage.getItem('mesDemandes') || '[]'); demandes.unshift(nouvelle); localStorage.setItem('mesDemandes', JSON.stringify(demandes)); }catch(e){}
-  try{ var commu = JSON.parse(localStorage.getItem('farmchain_communautes') || '[]'); commu.unshift(nouvelle); localStorage.setItem('farmchain_communautes', JSON.stringify(commu)); }catch(e){}
+  if(!texte) return alert("⚠️ Dicte ou tape ta demande d'abord Boss!");
+  if(!user){ alert('Connecte-toi pour publier Boss!'); location.href = 'login.html'; return; }
+  $('publier').disabled = true; $('publier').textContent = 'Publication... ⏳';
   try{
-    await firebase.firestore().collection("communautes").add(nouvelle);
-    console.log("Firebase Micro -> communautes OK Boss!");
-  }catch(e){ console.log("Firebase communautes erreur Boss", e); }
-  try{ await firebase.firestore().collection("demandes").add(nouvelle); }catch(e){ console.log("Firebase demandes erreur Boss", e); }
-  alert("✅ Demande publiée Boss! Va voir dans Communautés Boss!");
-  window.location.href = "communautes.html";
+    await firebase.firestore().collection('communautes').add({
+      uid: user.uid, nom, auteur: nom, tel, ville, pays: 'Togo',
+      texte: '🔎 ' + texte, contenu: '🔎 ' + texte, type: 'demande', groupe: '',
+      date: firebase.firestore.FieldValue.serverTimestamp(), likes: [], likedBy: [], nbComments: 0
+    });
+    alert('✅ Demande publiée Boss!');
+    location.href = 'communautes.html';
+  }catch(e){
+    alert('❌ Publication impossible : ' + e.message);
+    $('publier').disabled = false; $('publier').textContent = 'Publier la demande';
+  }
 }
-document.addEventListener('DOMContentLoaded', function(){
-  try{
-    var firebaseConfig = { apiKey: "AIzaSyABZxbjq1HXEJq7PoKpXvUKBQFjrDZBJrQ", authDomain: "farmchain-tg.firebaseapp.com", databaseURL: "https://farmchain-tg-default-rtdb.europe-west1.firebasedatabase.app", projectId: "farmchain-tg", storageBucket: "farmchain-tg.firebasestorage.app", messagingSenderId: "602624234480", appId: "1:602624234480:web:536e4d61780d13bd630335" };
-    if(!firebase.apps.length){ firebase.initializeApp(firebaseConfig); }
-  }catch(e){ console.log(e); }
-});
 </script>
+<script src="trad-global.js"></script>
 </body>
 </html>

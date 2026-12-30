@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dictée vocale - FARMCHAIN</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<style>
+body{font-family:'Segoe UI',Arial;background:#F0F2F5;margin:0;padding:15px}
+.header{background:#2E7D32;color:white;padding:15px;border-radius:12px;font-weight:bold;font-size:18px}
+.header a{color:white;text-decoration:none;margin-right:12px}
+#micro{width:150px;height:150px;border-radius:50%;background:#2E7D32;border:none;color:white;font-size:60px;margin:18px auto;display:block;box-shadow:0 5px 20px rgba(46,125,50,.4)}
+label{display:block;font-weight:bold;margin-top:8px}
+input,textarea{width:100%;box-sizing:border-box;padding:13px;border:2px solid #ddd;border-radius:10px;font-size:17px}
+.btn{width:100%;padding:16px;margin-top:10px;border:none;border-radius:12px;font-size:17px;font-weight:bold;background:#2E7D32;color:white}
+</style>
+</head>
+<body>
+<div class="header"><a href="index.html">←</a>🎤 Vendre avec ta voix</div>
+<p style="text-align:center">Appuie et dis :<br><b>« Je vends 2 sacs de maïs à 15000 francs à Kara »</b></p>
+<button id="micro" type="button" aria-label="Parler">🎤</button>
+<p id="etat" style="text-align:center"></p>
+<label>🌽 Produit<input id="produit"></label>
+<label>📦 Quantité<input id="quantite"></label>
+<label>💰 Prix (FCFA)<input id="prix" type="number"></label>
+<label>📍 Ville<input id="ville"></label>
+<label>📝 Ce que tu as dit<textarea id="description" rows="3"></textarea></label>
+<label>📷 Photo<input type="file" id="photo" accept="image/*"></label>
+<img id="apercu" alt="" style="max-width:100%;border-radius:10px;margin-top:8px" hidden>
+<button class="btn" type="button" id="ecouter" style="background:#1976D2">🔊 Écouter mon annonce</button>
+<button class="btn" type="button" id="publier">🚀 Publier mon annonce</button>
+<script>
+const $ = id => document.getElementById(id);
+function analyser(phrase){
+  let t = phrase.replace(/(\d)[\s.](?=\d{3}\b)/g, '$1').replace(/(\d+)\s*mille\b/gi, (m, n) => n * 1000).replace(/[.!?]+$/, '').trim();
+  const r = { produit: '', quantite: '', prix: '', ville: '' };
+  const prix = t.match(/(?:(?:à|pour|au prix de)\s+)?(\d+)\s*(?:f\s?cfa|francs?(?:\s?cfa)?|cfa|f)(?![a-zà-ÿ])/i);
+  if(prix){ r.prix = prix[1]; t = t.replace(prix[0], ' '); }
+  const ville = t.match(/\s(?:à|a|au)\s+([a-zà-ÿ][a-zà-ÿ'’ -]{2,})$/i);
+  if(ville){ r.ville = ville[1].trim().replace(/^./, c => c.toUpperCase()); t = t.slice(0, ville.index); }
+  const q = t.match(/(\d+(?:[.,]\d+)?|une?|deux|trois|quatre|cinq)\s*(kg|kilos?|sacs?|tonnes?|litres?|bidons?|cartons?|paniers?|bassines?|bols?|tas|régimes?)(?![a-zà-ÿ])/i);
+  if(q) r.quantite = q[0];
+  let p = q ? t.slice(q.index + q[0].length) : t.replace(/^.*?\b(?:vends|vend|vendre)\b/i, '');
+  r.produit = p.replace(/^\s*(?:de la |de l['’]|des |de |du |d['’]|le |la |les )/i, '').replace(/\s+(?:à|pour|au prix de)\s*$/i, '').trim().replace(/^./, c => c.toUpperCase());
+  return r;
+}
+function dire(texte){
+  if(!window.speechSynthesis) return alert(texte);
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(texte); u.lang = 'fr-FR'; speechSynthesis.speak(u);
+}
+$('micro').onclick = () => {
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!R) return $('etat').textContent = 'Micro non disponible : ouvre la page avec Chrome, ou écris ci-dessous.';
+  const m = new R(); m.lang = 'fr-FR';
+  m.onstart = () => { $('etat').textContent = '🔴 Parle maintenant...'; };
+  m.onresult = e => {
+    const phrase = e.results[0][0].transcript;
+    const r = analyser(phrase);
+    Object.keys(r).forEach(k => $(k).value = r[k]);
+    $('description').value = phrase;
+    $('etat').textContent = '✅ Vérifie, puis continue.';
+  };
+  m.onerror = () => { $('etat').textContent = "Je n'ai pas entendu. Autorise le micro et réessaie."; };
+  m.start();
+};
+$('ecouter').onclick = () => dire(`Produit : ${$('produit').value || 'vide'}. Quantité : ${$('quantite').value || 'vide'}. Prix : ${$('prix').value || 'vide'} francs. Ville : ${$('ville').value || 'vide'}.`);
+if(!firebase.apps.length) firebase.initializeApp({ apiKey: "AIzaSyABZxbjq1HXEJq7PoKpXvUKBQFjrDZBJrQ", authDomain: "farmchain-tg.firebaseapp.com", projectId: "farmchain-tg", storageBucket: "farmchain-tg.firebasestorage.app", messagingSenderId: "602624234480", appId: "1:602624234480:web:536e4d61780d13bd630335" });
+let user = null, photo = '', local = {};
+try{ local = JSON.parse(localStorage.getItem('utilisateurConnecte') || 'null') || {}; }catch(e){}
+const pret = new Promise(ok => firebase.auth().onAuthStateChanged(u => { user = u; ok(); }));
+pret.then(() => { if(!user){ alert("Connecte-toi d'abord Boss pour vendre !"); location.href = 'login.html'; } });
+if(local.ville && !local.ville.includes('@')) $('ville').value = local.ville;
+$('photo').onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const k = Math.min(1, 600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = img.width * k; c.height = img.height * k;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    photo = c.toDataURL('image/jpeg', 0.5);
+    $('apercu').src = photo; $('apercu').hidden = false;
+    URL.revokeObjectURL(url);
+  };
+  img.src = url;
+};
+$('publier').onclick = async () => {
+  const val = id => $(id).value.trim();
+  const produit = val('produit'), quantite = val('quantite'), prix = parseInt(val('prix')), ville = val('ville');
+  const manque = !produit ? 'le produit' : !quantite ? 'la quantité' : !prix ? 'le prix' : (!ville || ville.includes('@')) ? 'la ville' : '';
+  if(manque){ dire('Il manque ' + manque + '.'); $('etat').textContent = '⚠️ Il manque ' + manque + '.'; return; }
+  await pret;
+  if(!user) return location.href = 'login.html';
+  $('publier').disabled = true; $('publier').textContent = 'Publication... ⏳';
+  try{
+    const db = firebase.firestore(), date = firebase.firestore.FieldValue.serverTimestamp();
+    let profil = {};
+    try{ profil = (await db.collection('utilisateurs').doc(user.uid).get()).data() || {}; }catch(e){}
+    const tel = profil.telephone || local.telephone || local.numero || '';
+    if(!tel && confirm('Ajoute ton numéro WhatsApp dans ton profil pour que les acheteurs te contactent. Aller au profil ?')) return location.href = 'profil.html';
+    const nom = profil.nom || local.nom || '';
+    await db.collection('produits').add({ produit, nom: produit, prix, quantite, ville, description: val('description'), photo, image: photo,
+      uid: user.uid, numeroVendeur: tel, email: user.email || '', nomVendeur: nom, vendeur: nom, createdAt: date, date: date });
+    dire('Ton annonce est publiée.'); alert('✅ Annonce publiée Boss !'); location.href = 'index.html';
+  }catch(e){
+    $('etat').textContent = '❌ Publication impossible : ' + e.message;
+    $('publier').disabled = false; $('publier').textContent = '🚀 Publier mon annonce';
+  }
+};
+</script>
+<script src="trad-global.js"></script>
+</body>
+</html>
